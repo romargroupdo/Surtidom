@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  --color-amarillo: #ffd21f;
+  --color-tinta: #14120b;
+  --color-suave: #f6f5f1;
+  --color-borde: #e7e5dd;
+  --color-gris: #6b675c;
+  --color-exito: #13795b;
+  --color-error: #c4321c;
+  /* Borde de campos: 3:1 sobre blanco (WCAG 1.4.11) */
+  --color-campo: #8c887c;
+  --radius-tarjeta: 22px;
+  --radius-banner: 28px;
+}
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: #fff;
+    color: var(--color-tinta);
+    font-size: 16px;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-titulo);
+    text-wrap: balance;
+  }
+  button:not(:disabled), [role="button"], select { cursor: pointer; }
+  :focus-visible {
+    outline: 3px solid var(--color-tinta);
+    outline-offset: 2px;
+  }
+  .sobre-negro :focus-visible, .sobre-negro:focus-visible {
+    outline-color: var(--color-amarillo);
+  }
+}
+
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

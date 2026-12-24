@@ -1,0 +1,1 @@
+-- Los productos de ejemplo llegan en la Fase 2.

@@ -1,0 +1,52 @@
+{
+  "name": "surtidom-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "tipos": "tsc --noEmit",
+    "test": "vitest run --project unidad",
+    "test:seguridad": "vitest run --project seguridad",
+    "test:e2e": "playwright test",
+    "db:iniciar": "supabase start",
+    "db:detener": "supabase stop",
+    "db:reiniciar": "supabase db reset",
+    "db:tipos": "node scripts/tipos.mjs",
+    "env:local": "node scripts/env-local.mjs",
+    "admin:crear": "node --env-file=.env.local scripts/crear-admin.mjs",
+    "publicar:revisar": "node --env-file=.env.produccion scripts/revisar-publicacion.mjs",
+    "medir": "node scripts/medir.mjs",
+    "iconos": "node scripts/iconos.mjs",
+    "ejemplos:cargar": "node --env-file=.env.local scripts/ejemplos.mjs cargar",
+    "ejemplos:borrar": "node --env-file=.env.local scripts/ejemplos.mjs borrar"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
+    "lucide-react": "^1.96.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "pg": "^8.23.1",
+    "supabase": "^3.8.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
