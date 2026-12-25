@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/supabase/types";
+import { registrarse } from "./cuenta";
 
 loadEnvFile(".env.local");
 const URL_API = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -27,13 +28,9 @@ const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => {
   return r.data as NonNullable<T>;
 };
 async function crear(nombre: string) {
-  const email = `${nombre}-${marca}@prueba.test`;
-  const password = randomUUID();
   const db = nuevo(publica);
   // Intenta colarse como admin desde los datos del registro.
-  const r = await db.auth.signUp({ email, password, options: { data: { full_name: nombre, phone: "8095550000", role: "admin" } } });
-  if (r.error) throw r.error;
-  usuarios[nombre] = { id: r.data.user!.id, db };
+  usuarios[nombre] = { id: await registrarse(db, servidor, `${nombre}-${marca}@prueba.test`, { full_name: nombre, phone: "8095550000", role: "admin" }), db };
 }
 const negocio = (user_id: string) => ({
   user_id, name: "Negocio", tax_id: "131000001", phone: "8095550000", address: "Calle Prueba 1", business_type: "Colmado",

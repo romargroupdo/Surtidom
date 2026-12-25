@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Confirma tu correo en surtidom</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F4F3EF">
+  <div style="display:none;max-height:0;overflow:hidden">Falta un paso para activar tu cuenta. El enlace vence en una hora.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F3EF" style="background-color:#F4F3EF">
+    <tr>
+      <td align="center" style="padding:32px 16px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;table-layout:fixed;font-family:Arial,Helvetica,sans-serif;color:#14120B">
+          <tr>
+            <td bgcolor="#14120B" style="background-color:#14120B;border-radius:16px 16px 0 0;padding:24px 32px">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="padding-right:12px"><img src="{{ .SiteURL }}/brand/icono-192.png" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px"></td>
+                  <td style="font-size:22px;font-weight:bold;letter-spacing:-0.5px;color:#FFFFFF">surtidom</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:36px 32px 32px">
+              <h1 style="margin:0 0 16px;font-size:26px;line-height:32px;font-weight:bold;letter-spacing:-0.5px;color:#14120B">Confirma tu correo</h1>
+              <p style="margin:0 0 28px;font-size:16px;line-height:25px;color:#14120B">Gracias por registrarte en surtidom. Confirma que <strong style="word-wrap:break-word;overflow-wrap:break-word">{{ .Email }}</strong> es tu correo para activar tu cuenta.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td bgcolor="#FFD21F" style="background-color:#FFD21F;border-radius:999px">
+                    <a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=signup" style="display:inline-block;padding:16px 32px;font-size:16px;line-height:20px;font-weight:bold;color:#14120B;text-decoration:none">Confirmar mi correo</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:28px 0 0;font-size:14px;line-height:21px;color:#6B675C">El enlace vence en una hora y solo se puede usar una vez.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px">
+                <tr>
+                  <td style="border-top:1px solid #E5E2D9;padding-top:24px">
+                    <p style="margin:0 0 6px;font-size:14px;line-height:21px;font-weight:bold;color:#14120B">¿No creaste esta cuenta?</p>
+                    <p style="margin:0;font-size:14px;line-height:21px;color:#6B675C">Ignora este correo y la cuenta no se activará. No compartas este enlace con nadie; surtidom nunca te lo pedirá.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:0 0 16px 16px;padding:0 32px 32px">
+              <p style="margin:0 0 6px;font-size:14px;line-height:21px;color:#6B675C">¿El botón no abre? Copia esta dirección en tu navegador:</p>
+              <p style="margin:0;font-size:14px;line-height:20px;word-break:break-all;color:#14120B">{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&amp;type=signup</p>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:24px 32px 0;font-size:14px;line-height:21px;color:#6B675C">
+              surtidom.com<br>Este es un correo automático. No respondas a este mensaje.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

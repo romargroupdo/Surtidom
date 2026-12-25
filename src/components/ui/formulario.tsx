@@ -21,8 +21,8 @@ const claseCampo = (error: boolean) =>
 
 /** Formulario con errores por campo, foco en el primer error y botón protegido contra doble toque. */
 export function Formulario({
-  accion, campos, boton, ocultos, children,
-}: { accion: Accion; campos: Campo[]; boton: string; ocultos?: Record<string, string>; children?: ReactNode }) {
+  accion, campos, boton, ocultos, unaVez, children,
+}: { accion: Accion; campos: Campo[]; boton: string; ocultos?: Record<string, string>; /** Al terminar bien deja solo el mensaje. */ unaVez?: boolean; children?: ReactNode }) {
   const [estado, enviar, pendiente] = useActionState(accion, {});
   const ref = useRef<HTMLFormElement>(null);
 
@@ -30,6 +30,7 @@ export function Formulario({
     if (estado.errores) ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [estado]);
 
+  if (unaVez && estado.ok) return <Aviso tipo="exito">{estado.mensaje}</Aviso>;
   return (
     <form ref={ref} action={enviar} noValidate className="space-y-5">
       {estado.mensaje && <Aviso tipo={estado.ok ? "exito" : "error"}>{estado.mensaje}</Aviso>}

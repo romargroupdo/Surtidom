@@ -44,7 +44,26 @@ async function registrar(page: Page, volver = "/cuenta") {
   await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE);
   await sinDesborde(page);
   await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await activar(page, correo);
   return correo;
+}
+/** Abre el enlace del último correo que recibió esa dirección. */
+async function enlaceDe(page: Page, correo: string, tipo: "signup" | "recovery") {
+  let html = "";
+  await expect.poll(async () => {
+    const r = await (await page.request.get(`http://127.0.0.1:45324/api/v1/search?query=${encodeURIComponent(`to:${correo}`)}`)).json();
+    if (r.messages?.length) html = (await (await page.request.get(`http://127.0.0.1:45324/api/v1/message/${r.messages[0].ID}`)).json()).HTML;
+    return html;
+  }, { timeout: 15_000 }).toContain(`type=${tipo}`);
+  const enlace = new URL(html.match(/href="([^"]+)"/)![1].replaceAll("&amp;", "&"));
+  return enlace.pathname + enlace.search;
+}
+async function activar(page: Page, correo: string) {
+  await expect(page.getByText(`Revisa ${correo}`)).toBeVisible({ timeout: 15_000 }); // incluye enviar el correo
+  await page.goto(await enlaceDe(page, correo, "signup"));
+  await sinDesborde(page);
+  await page.getByRole("button", { name: "Activar mi cuenta" }).click();
+  await expect(page).toHaveURL(/\/cuenta/);
 }
 
 test("las páginas públicas caben en 360 px y no dan errores", async ({ page }) => {
@@ -104,6 +123,19 @@ test("desde Entrar se crea una cuenta de empresa, que queda en revisión", async
   await page.getByLabel("RNC o cédula").fill("131-00000-1");
   await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE);
   await crear.click();
+  await expect(crear).toHaveCount(0);
+
+  // Sin confirmar no entra, y el correo no se da por bueno.
+  await page.goto("/entrar");
+  await page.getByLabel("Correo").fill(correo);
+  await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByText("Falta confirmar tu correo")).toBeVisible();
+  expect((await servidor.from("businesses").select("id").eq("name", empresa)).data).toEqual([]);
+
+  const enlace = await enlaceDe(page, correo, "signup");
+  await page.goto(enlace);
+  await page.getByRole("button", { name: "Activar mi cuenta" }).click();
   await expect(page).toHaveURL(/\/cuenta\/negocio$/);
   await expect(page.getByText("Tu solicitud está en revisión")).toBeVisible();
   const { data } = await servidor.from("businesses").select("tax_id, phone, business_type, status").eq("name", empresa).single();
@@ -139,7 +171,7 @@ test("cada rol entra solo a lo suyo", async ({ page }) => {
   await sinDesborde(page);
 });
 
-test("recupera la contraseña por correo y el enlace sirve una sola vez", async ({ page, request }) => {
+test("recupera la contraseña por correo y el enlace sirve una sola vez", async ({ page }) => {
   const correo = await registrar(page);
   await page.getByRole("button", { name: "Salir" }).click();
   await expect(page).toHaveURL("http://localhost:3100/");
@@ -149,15 +181,8 @@ test("recupera la contraseña por correo y el enlace sirve una sola vez", async 
   await page.getByRole("button", { name: "Enviar enlace" }).click();
   await expect(page.getByText("Si ese correo tiene una cuenta")).toBeVisible();
 
-  let html = "";
-  await expect.poll(async () => {
-    const r = await (await request.get(`http://127.0.0.1:45324/api/v1/search?query=${encodeURIComponent(`to:${correo}`)}`)).json();
-    if (r.messages?.length) html = (await (await request.get(`http://127.0.0.1:45324/api/v1/message/${r.messages[0].ID}`)).json()).HTML;
-    return html;
-  }).toContain("token_hash");
-  const enlace = new URL(html.match(/href="([^"]+)"/)![1].replaceAll("&amp;", "&"));
-
-  await page.goto(enlace.pathname + enlace.search);
+  const enlace = await enlaceDe(page, correo, "recovery");
+  await page.goto(enlace);
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page).toHaveURL(/\/cuenta\/clave$/);
   await page.getByLabel("Contraseña nueva").fill("otra-clave-22");
@@ -165,7 +190,7 @@ test("recupera la contraseña por correo y el enlace sirve una sola vez", async 
   await page.getByRole("button", { name: "Guardar contraseña" }).click();
   await expect(page.getByText("Contraseña actualizada")).toBeVisible();
 
-  await page.goto(enlace.pathname + enlace.search);
+  await page.goto(enlace);
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByText("venció o ya se usó")).toBeVisible();
 });

@@ -44,6 +44,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/crear-cuenta">, "sea
         accion={empresa ? registrarEmpresa : registrar}
         boton={empresa ? "Crear cuenta de empresa" : "Crear cuenta"}
         ocultos={{ volver }}
+        unaVez
         campos={empresa ? EMPRESA : PERSONAL}
       />
       <BotonEnlace href={`/entrar?volver=${encodeURIComponent(volver)}`} variante="borde" className="w-full">Ya tengo cuenta</BotonEnlace>

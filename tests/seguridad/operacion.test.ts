@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database, Enums, Json } from "@/lib/supabase/types";
+import { registrarse } from "./cuenta";
 
 loadEnvFile(".env.local");
 const URL_API = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -75,9 +76,7 @@ beforeAll(async () => {
   lv = alm.find((a) => !a.is_primary)!.id;
   await Promise.all(["persona", "admin", "almacen", "almacenLv", "repartidor", "repartidor2"].map(async (n) => {
     const db = nuevo(publica);
-    const r = await db.auth.signUp({ email: `${n.toLowerCase()}-${marca}@prueba.test`, password: randomUUID() });
-    if (r.error) throw r.error;
-    u[n] = { id: r.data.user!.id, db };
+    u[n] = { id: await registrarse(db, servidor, `${n.toLowerCase()}-${marca}@prueba.test`), db };
   }));
   ok(await servidor.from("staff_members").insert([
     { user_id: u.admin.id, role: "admin" }, { user_id: u.almacen.id, role: "almacen" }, { user_id: u.almacenLv.id, role: "almacen", warehouse_id: lv },

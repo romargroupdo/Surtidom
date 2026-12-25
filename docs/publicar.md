@@ -25,9 +25,10 @@ npx supabase db push --remote
 
 4. En **Authentication**:
    - **URL Configuration:** Site URL con la dirección real de la tienda y Redirect URLs con esa dirección terminada en `/**`.
-   - **Sign In / Providers, Email:** contraseña mínima de 8 y "Confirm email" desactivado. El registro se probó así: el cliente entra de una vez.
+   - **Sign In / Providers, Email:** contraseña mínima de 8 y "Confirm email" activado, después de configurar el SMTP y las plantillas. Sin SMTP nadie podría terminar de registrarse.
    - **Emails, SMTP Settings:** tu servicio de correo. Sin SMTP, Supabase solo escribe a miembros de tu equipo (2 mensajes por hora) y tus clientes no podrán recuperar su contraseña.
    - **Emails, Templates, Reset Password:** asunto "Cambia tu contraseña de surtidom" y el contenido de `supabase/templates/recuperar.html`.
+   - **Emails, Templates, Confirm sign up:** asunto "Confirma tu correo en surtidom" y el contenido de `supabase/templates/confirmar.html`.
    - **Rate Limits:** los accesos pasan por el servidor de la tienda y comparten IP. Si muchos clientes entran a la vez, sube el límite de inicio de sesión.
 5. En **Integrations, Cron**, confirma que `surtidom-vencer-transferencias` está activa. Cancela las transferencias vencidas.
 

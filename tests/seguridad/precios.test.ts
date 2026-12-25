@@ -6,6 +6,7 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { precioUnitario, type PreciosMayor } from "@/lib/precios";
 import type { Database } from "@/lib/supabase/types";
+import { registrarse } from "./cuenta";
 
 loadEnvFile(".env.local");
 const URL_API = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -53,9 +54,7 @@ beforeAll(async () => {
   await pg.connect();
   await Promise.all(["persona", "pendiente", "negocio", "especial"].map(async (n) => {
     const db = nuevo(publica);
-    const r = await db.auth.signUp({ email: `${n}-${marca}@prueba.test`, password: randomUUID() });
-    if (r.error) throw r.error;
-    usuarios[n] = { id: r.data.user!.id, db };
+    usuarios[n] = { id: await registrarse(db, servidor, `${n}-${marca}@prueba.test`), db };
   }));
   const negocio = (n: string, status: "pendiente" | "aprobado") => ({ user_id: usuarios[n].id, name: n, tax_id: "131000001", phone: "8095550000", address: "Calle Prueba 1", business_type: "Otro", status });
   const filas = ok(await servidor.from("businesses").insert([negocio("pendiente", "pendiente"), negocio("negocio", "aprobado"), negocio("especial", "aprobado")]).select("id, user_id"));

@@ -48,6 +48,11 @@ export const esquemaRegistroEmpresa = esquemaRegistro.extend({
   direccion: esquemaNegocio.shape.direccion,
   tipo: esquemaNegocio.shape.tipo,
 });
+/** Solicitud guardada en los datos del usuario mientras confirma su correo. Él puede editarlos: se validan otra vez al usarlos. */
+export const esquemaSolicitud = z.object({
+  name: esquemaNegocio.shape.nombre, tax_id: rncOCedula, phone: telefonoRD, address: esquemaNegocio.shape.direccion, business_type: esquemaNegocio.shape.tipo,
+});
+export type Solicitud = z.infer<typeof esquemaSolicitud>;
 
 export const esquemaContacto = esquemaPerfil;
 

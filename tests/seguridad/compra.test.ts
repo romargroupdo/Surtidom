@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database, Json } from "@/lib/supabase/types";
+import { registrarse } from "./cuenta";
 
 loadEnvFile(".env.local");
 const URL_API = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -86,9 +87,7 @@ beforeAll(async () => {
   lv = alm.find((a) => !a.is_primary)!.id;
   await Promise.all(["persona", "otra", "negocio", "bloqueada"].map(async (n) => {
     const db = nuevo(publica);
-    const r = await db.auth.signUp({ email: `${n}-${marca}@prueba.test`, password: randomUUID() });
-    if (r.error) throw r.error;
-    u[n] = { id: r.data.user!.id, db };
+    u[n] = { id: await registrarse(db, servidor, `${n}-${marca}@prueba.test`), db };
   }));
   negocioId = ok(await servidor.from("businesses").insert({ user_id: u.negocio.id, name: "Negocio", tax_id: "131000001", phone: "8095550000", address: "Calle Prueba 1", business_type: "Otro", status: "aprobado" }).select("id").single()).id;
   ok(await servidor.from("profiles").update({ cod_blocked: true, phone: "8295550009" }).eq("id", u.bloqueada.id).select());
