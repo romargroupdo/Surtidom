@@ -40,6 +40,15 @@ export const esquemaNegocio = z.object({
   tipo: texto(2, 80, "Elige el tipo de negocio"),
 });
 
+export const TIPOS_NEGOCIO = ["Colmado", "Tienda de celulares", "Tienda de tecnología", "Ferretería", "Supermercado", "Venta en línea", "Otro"];
+/** Registro de empresa: cuenta y solicitud juntas. "nombre" es la persona de contacto. */
+export const esquemaRegistroEmpresa = esquemaRegistro.extend({
+  empresa: esquemaNegocio.shape.nombre,
+  documento: esquemaNegocio.shape.documento,
+  direccion: esquemaNegocio.shape.direccion,
+  tipo: esquemaNegocio.shape.tipo,
+});
+
 export const esquemaContacto = esquemaPerfil;
 
 const coordenada = (min: number, max: number) =>

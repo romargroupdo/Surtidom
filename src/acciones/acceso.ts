@@ -1,13 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { z } from "zod";
 import { exigirUsuario } from "@/lib/auth";
 import { pasarCarritoACuenta } from "@/lib/carrito";
 import { ipCliente, permitir } from "@/lib/limite";
 import { rutaSegura } from "@/lib/rutas";
 import { clienteSesion } from "@/lib/supabase/server";
 import {
-  esquemaClave, esquemaEntrar, esquemaRecuperar, esquemaRegistro, estadoInvalido, valoresDe, type EstadoForm,
+  esquemaClave, esquemaEntrar, esquemaRecuperar, esquemaRegistro, esquemaRegistroEmpresa, estadoInvalido, valoresDe, type EstadoForm,
 } from "@/lib/validacion";
 
 const DEMASIADOS = "Demasiados intentos. Espera unos minutos y prueba otra vez.";
@@ -33,13 +34,26 @@ export async function entrar(_: EstadoForm, form: FormData): Promise<EstadoForm>
 export async function registrar(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const r = esquemaRegistro.safeParse(Object.fromEntries(form));
   if (!r.success) return estadoInvalido(r.error, form);
+  return crearCuenta(r.data, null, form);
+}
+
+/** Crea la cuenta y envía la solicitud. La base solo la acepta en "pendiente": los precios al por mayor esperan la aprobación. */
+export async function registrarEmpresa(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  const r = esquemaRegistroEmpresa.safeParse(Object.fromEntries(form));
+  if (!r.success) return estadoInvalido(r.error, form);
+  const d = r.data;
+  return crearCuenta(d, { name: d.empresa, tax_id: d.documento, phone: d.telefono, address: d.direccion, business_type: d.tipo }, form);
+}
+
+type Negocio = { name: string; tax_id: string; phone: string; address: string; business_type: string };
+async function crearCuenta(d: z.infer<typeof esquemaRegistro>, negocio: Negocio | null, form: FormData): Promise<EstadoForm> {
   if (!(await permitir("registro_ip", await ipCliente()))) return { mensaje: DEMASIADOS, valores: valoresDe(form) };
 
   const supabase = await clienteSesion();
   const { data, error } = await supabase.auth.signUp({
-    email: r.data.correo,
-    password: r.data.clave,
-    options: { data: { full_name: r.data.nombre, phone: r.data.telefono } },
+    email: d.correo,
+    password: d.clave,
+    options: { data: { full_name: d.nombre, phone: d.telefono } },
   });
   if (error) {
     return {
@@ -49,9 +63,19 @@ export async function registrar(_: EstadoForm, form: FormData): Promise<EstadoFo
       valores: valoresDe(form),
     };
   }
-  if (!data.session) return { ok: true, mensaje: "Te enviamos un correo para confirmar tu cuenta." };
-  await pasarCarritoACuenta(supabase, data.session.user.id);
-  redirect(rutaSegura(form.get("volver")));
+  if (!data.session) {
+    return { ok: true, mensaje: `Te enviamos un correo para confirmar tu cuenta.${negocio ? " Después completa tu solicitud en Cuenta, Cuenta de negocio." : ""}` };
+  }
+  const id = data.session.user.id, volver = rutaSegura(form.get("volver"));
+  if (negocio) {
+    const r = await supabase.from("businesses").insert({ ...negocio, user_id: id });
+    if (r.error) console.error("Solicitud de empresa", r.error.code);
+    await pasarCarritoACuenta(supabase, id);
+    // Esa página muestra "en revisión" o, si la solicitud no se guardó, el formulario para enviarla.
+    redirect(r.error || volver === "/cuenta" ? "/cuenta/negocio" : volver);
+  }
+  await pasarCarritoACuenta(supabase, id);
+  redirect(volver);
 }
 
 export async function recuperar(_: EstadoForm, form: FormData): Promise<EstadoForm> {

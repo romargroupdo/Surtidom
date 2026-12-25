@@ -6,10 +6,9 @@ import { Aviso, EsqueletoPagina, Etiqueta, Tarjeta } from "@/components/ui/basic
 import { Formulario } from "@/components/ui/formulario";
 import { exigirUsuario } from "@/lib/auth";
 import { telefono } from "@/lib/formato";
+import { TIPOS_NEGOCIO } from "@/lib/validacion";
 
 export const metadata: Metadata = { title: "Cuenta de negocio" };
-
-const TIPOS = ["Colmado", "Tienda de celulares", "Tienda de tecnología", "Ferretería", "Supermercado", "Venta en línea", "Otro"];
 
 export default function Negocio() {
   return <MarcoCuenta titulo="Cuenta de negocio"><Suspense fallback={<EsqueletoPagina />}><Contenido /></Suspense></MarcoCuenta>;
@@ -43,7 +42,7 @@ async function Contenido() {
           { nombre: "documento", etiqueta: "RNC o cédula", inputMode: "numeric", valor: n?.tax_id },
           { nombre: "telefono", etiqueta: "Teléfono", tipo: "tel", autoComplete: "tel-national", valor: telefono(n?.phone ?? u.telefono) },
           { nombre: "direccion", etiqueta: "Dirección", autoComplete: "street-address", valor: n?.address, maxLength: 300 },
-          { nombre: "tipo", etiqueta: "Tipo de negocio", valor: n?.business_type, opciones: TIPOS.map((t) => ({ valor: t, texto: t })) },
+          { nombre: "tipo", etiqueta: "Tipo de negocio", valor: n?.business_type, opciones: TIPOS_NEGOCIO.map((t) => ({ valor: t, texto: t })) },
         ]}
       />
     </div>

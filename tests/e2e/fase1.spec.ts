@@ -83,6 +83,33 @@ test("registro, saludo, solicitud de negocio y panel cerrado", async ({ page }) 
   }
 });
 
+test("desde Entrar se crea una cuenta de empresa, que queda en revisión", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByRole("link", { name: "Para mi empresa" }).click();
+  await expect(page.getByRole("link", { name: "Para mi empresa" })).toHaveAttribute("aria-current", "page");
+  await sinDesborde(page);
+  const correo = correoNuevo(), empresa = `Colmado ${correo.slice(4, 12)}`, crear = page.getByRole("button", { name: "Crear cuenta de empresa" });
+  await page.getByLabel("Nombre de la empresa").fill(empresa);
+  await page.getByLabel("RNC o cédula").fill("123");
+  await page.getByLabel("Tipo de negocio").selectOption("Colmado");
+  await page.getByLabel("Dirección de la empresa").fill("Calle Prueba 1");
+  await page.getByLabel("Persona de contacto").fill("Ana Prueba");
+  await page.getByLabel("Teléfono").fill("809-555-1234");
+  await page.getByLabel("Correo").fill(correo);
+  await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE);
+  await crear.click();
+  await expect(page.getByText("El RNC lleva 9 dígitos")).toBeVisible();
+  await expect(page.getByLabel("Nombre de la empresa")).toHaveValue(empresa);
+
+  await page.getByLabel("RNC o cédula").fill("131-00000-1");
+  await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE);
+  await crear.click();
+  await expect(page).toHaveURL(/\/cuenta\/negocio$/);
+  await expect(page.getByText("Tu solicitud está en revisión")).toBeVisible();
+  const { data } = await servidor.from("businesses").select("tax_id, phone, business_type, status").eq("name", empresa).single();
+  expect(data).toEqual({ tax_id: "131000001", phone: "8095551234", business_type: "Colmado", status: "pendiente" });
+});
+
 test("las rutas privadas piden entrar y 'volver' no sale del sitio", async ({ page }) => {
   for (const ruta of ["/cuenta", "/admin", "/reparto"]) {
     await page.goto(ruta);
