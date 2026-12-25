@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Trazo } from "@/components/logo";
+import { Flechas } from "./flechas";
 import { cx } from "@/components/ui/basicos";
 import { banners } from "@/lib/catalogo";
 import { urlArchivo } from "@/lib/sitio";
@@ -10,17 +11,17 @@ export async function CarruselBanners() {
   if (!lista.length) return null;
   return (
     <section aria-label="Destacados">
-      <ul className="sin-barra -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 lg:mx-0 lg:scroll-px-0 lg:gap-6 lg:px-0">
+      <ul id="destacados" className="sin-barra relative -mx-4 flex snap-x motion-safe:scroll-smooth snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 lg:mx-0 lg:scroll-px-0 lg:gap-6 lg:px-0">
         {lista.map((b, i) => {
           const negro = b.tone === "negro";
           return (
-            <li key={b.id} className={cx("relative w-[86%] max-w-md shrink-0 snap-start overflow-hidden rounded-banner p-6 lg:w-[46%] lg:max-w-none lg:p-10", negro ? "sobre-negro bg-tinta text-white" : "bg-amarillo")}>
+            <li key={b.id} className={cx("relative w-[86%] max-w-md shrink-0 snap-start overflow-hidden rounded-banner p-6 lg:w-[calc(50%-0.75rem)] lg:max-w-none lg:p-10", negro ? "sobre-negro bg-tinta text-white" : "bg-amarillo")}>
               {b.image_path ? (
-                <div className="absolute -right-6 top-1/2 size-56 -translate-y-1/2 lg:right-2 lg:size-72">
-                  <Image src={urlArchivo("banners", b.image_path)} alt="" fill sizes="(min-width: 1024px) 288px, 224px" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} className="object-contain" />
+                <div className="absolute -right-6 top-1/2 size-40 sm:size-56 -translate-y-1/2 lg:right-0 lg:size-52 xl:right-2 xl:size-72">
+                  <Image src={urlArchivo("banners", b.image_path)} alt="" fill sizes="(min-width: 1280px) 288px, (min-width: 640px) 224px, 160px" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} className="object-contain" />
                 </div>
               ) : (
-                <svg viewBox="0 0 120 120" aria-hidden className="absolute -right-10 top-1/2 size-52 -translate-y-1/2 lg:right-4 lg:size-64">
+                <svg viewBox="0 0 120 120" aria-hidden className="absolute -right-8 top-1/2 size-44 sm:size-52 -translate-y-1/2 lg:right-2 lg:size-48 xl:right-4 xl:size-64">
                   <Trazo color={negro ? "#FFD21F" : "#14120B"} />
                 </svg>
               )}
@@ -38,6 +39,8 @@ export async function CarruselBanners() {
           );
         })}
       </ul>
+      {/* En computadora caben dos; en pantalla angosta con ratón, uno. */}
+      {lista.length > 1 && <Flechas lista="destacados" className={cx("hidden pointer-fine:max-lg:flex", lista.length > 2 && "lg:flex")} />}
     </section>
   );
 }

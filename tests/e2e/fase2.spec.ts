@@ -169,3 +169,24 @@ test("favoritos: el visitante entra primero; luego se guardan y se quitan", asyn
   await corazon.click();
   await expect(page.getByText("Aún no tienes favoritos")).toBeVisible();
 });
+
+test("los cuadros destacados se ven completos y se mueven con flechas", async ({ browser }) => {
+  for (const width of [1024, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    await page.goto("/");
+    const lista = page.locator("#destacados"), ultimo = lista.locator("li").last();
+    const cabe = () => ultimo.evaluate((e) => {
+      const a = e.getBoundingClientRect(), b = e.parentElement!.getBoundingClientRect();
+      return a.left >= b.left - 1 && a.right <= b.right + 1;
+    });
+    expect(await cabe()).toBe(false);
+    await expect(async () => {
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await expect.poll(cabe, { timeout: 1500 }).toBe(true);
+    }).toPass();
+    await page.getByRole("button", { name: "Anterior" }).click();
+    await expect.poll(() => lista.evaluate((e) => Math.round(e.scrollLeft))).toBe(0);
+    await sinDesborde(page);
+    await page.close();
+  }
+});
