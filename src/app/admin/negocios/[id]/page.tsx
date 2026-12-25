@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { agregarEspecial, quitarEspecial, revisarNegocio } from "@/acciones/panel/ajustes";
 import { Encabezado, Entrada, Seccion } from "@/components/admin/campos";
+import { EntradaLista } from "@/components/admin/entrada-lista";
+import { PrecioEspecial } from "@/components/admin/precio-especial";
 import { FormAccion } from "@/components/admin/formulario";
 import { Etiqueta } from "@/components/ui/basicos";
+import { MOTIVOS_NEGOCIO } from "@/lib/opciones";
 import { leer } from "@/lib/admin";
 import { exigirRol } from "@/lib/auth";
 import { dinero, fechaHora, telefono } from "@/lib/formato";
@@ -26,7 +29,7 @@ export default async function Negocio({ params }: PageProps<"/admin/negocios/[id
   const b = n.data ?? notFound(), precios = leer(p);
   const decidir = (estado: string, texto: string) => (
     <details><summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-medium text-error">{texto}</summary>
-      <FormAccion className="pt-3" accion={revisarNegocio} boton={texto} variante="negro" ocultos={{ negocio: id, estado }}><Entrada name="nota" etiqueta="Motivo" maxLength={300} ayuda="El negocio lo verá en su cuenta." /></FormAccion></details>
+      <FormAccion className="pt-3" accion={revisarNegocio} boton={texto} variante="negro" ocultos={{ negocio: id, estado }}><EntradaLista opciones={MOTIVOS_NEGOCIO} name="nota" etiqueta="Motivo" maxLength={300} ayuda="El negocio lo verá en su cuenta." /></FormAccion></details>
   );
   return (
     <div className="space-y-6">
@@ -54,7 +57,7 @@ export default async function Negocio({ params }: PageProps<"/admin/negocios/[id
           </li>
         ))}</ul>}
         <FormAccion accion={agregarEspecial} boton="Agregar precio especial" variante="negro" limpiar ocultos={{ negocio: id }}>
-          <div className="grid gap-4 sm:grid-cols-2"><Entrada name="sku" etiqueta="SKU de la variante" maxLength={60} /><Entrada name="precio" etiqueta="Precio especial (RD$)" inputMode="decimal" /><Entrada name="desde" etiqueta="Desde (opcional)" type="datetime-local" /><Entrada name="hasta" etiqueta="Hasta (opcional)" type="datetime-local" /></div>
+          <div className="grid gap-4 sm:grid-cols-2"><PrecioEspecial /><Entrada name="desde" etiqueta="Desde (opcional)" type="datetime-local" /><Entrada name="hasta" etiqueta="Hasta (opcional)" type="datetime-local" /></div>
         </FormAccion>
       </Seccion>
     </div>

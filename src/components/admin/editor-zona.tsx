@@ -4,8 +4,10 @@ import { useState, useTransition } from "react";
 import { LoaderCircle, X } from "lucide-react";
 import { guardarZona } from "@/acciones/panel/ajustes";
 import { Casilla, Entrada, Seccion, Selector } from "@/components/admin/campos";
+import { EntradaLista } from "@/components/admin/entrada-lista";
 import { Aviso, Boton } from "@/components/ui/basicos";
 import { BotonEnviar } from "@/components/ui/enviar";
+import { DIAS, MONTOS, PESOS } from "@/lib/opciones";
 import { METODO_ENVIO } from "@/lib/formato";
 
 type AreaZona = { municipio: string; sector: string };
@@ -37,14 +39,14 @@ export function EditorZona({ inicial, ejemplo: eraEjemplo, territorio, almacenes
   return (
     <form noValidate className="space-y-6" onSubmit={(e) => { e.preventDefault(); guardar(); }}>
       <Seccion titulo="Tarifa">
-        <Entrada etiqueta="Nombre de la zona" maxLength={80} {...campo("nombre")} />
+        <EntradaLista opciones={territorio.map((t) => ({ valor: t.nombre }))} etiqueta="Nombre de la zona" maxLength={80} {...campo("nombre")} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Entrada etiqueta="Costo de envío (RD$)" inputMode="decimal" {...campo("costo")} />
+          <EntradaLista opciones={MONTOS(100, 150, 200, 250, 300, 350, 400, 500)} etiqueta="Costo de envío (RD$)" inputMode="decimal" {...campo("costo")} />
           <Selector etiqueta="Método" value={z.metodo} onChange={(e) => poner({ metodo: e.target.value })}>{Object.entries(METODO_ENVIO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Selector>
-          <Entrada etiqueta="Días mínimos" inputMode="numeric" {...campo("min")} ayuda="0 es el mismo día." /><Entrada etiqueta="Días máximos" inputMode="numeric" {...campo("max")} />
-          <Entrada etiqueta="Envío gratis desde (opcional)" inputMode="decimal" {...campo("gratisDesde")} />
+          <EntradaLista opciones={DIAS} etiqueta="Días mínimos" inputMode="numeric" {...campo("min")} ayuda="0 es el mismo día." /><EntradaLista opciones={DIAS} etiqueta="Días máximos" inputMode="numeric" {...campo("max")} />
+          <EntradaLista opciones={MONTOS(1000, 2000, 3000, 5000, 10000)} etiqueta="Envío gratis desde (opcional)" inputMode="decimal" {...campo("gratisDesde")} />
           <Selector etiqueta="Almacén preferido" value={z.almacen} onChange={(e) => poner({ almacen: e.target.value })}><option value="">El principal</option>{almacenes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Selector>
-          <Entrada etiqueta="Peso incluido en gramos (opcional)" inputMode="numeric" {...campo("pesoIncluido")} /><Entrada etiqueta="Cada kilo extra (RD$)" inputMode="decimal" {...campo("kiloExtra")} ayuda="Se cobra aunque el envío sea gratis." />
+          <EntradaLista opciones={PESOS} etiqueta="Peso incluido en gramos (opcional)" inputMode="numeric" {...campo("pesoIncluido")} /><EntradaLista opciones={MONTOS(25, 50, 75, 100)} etiqueta="Cada kilo extra (RD$)" inputMode="decimal" {...campo("kiloExtra")} ayuda="Se cobra aunque el envío sea gratis." />
         </div>
         <Casilla etiqueta="Acepta pago al recibir" checked={z.alRecibir} onChange={(e) => poner({ alRecibir: e.target.checked })} />
         <Casilla etiqueta="Zona activa" checked={z.activa} onChange={(e) => poner({ activa: e.target.checked })} />

@@ -3,9 +3,9 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { cx } from "@/components/ui/basicos";
 
 export const claseCampo = "block h-12 w-full min-w-0 rounded-2xl border border-campo bg-white px-4 text-base placeholder:text-gris disabled:bg-suave";
-type Comun = { etiqueta: string; ayuda?: ReactNode; ocultarEtiqueta?: boolean };
+export type Comun = { etiqueta: string; ayuda?: ReactNode; ocultarEtiqueta?: boolean };
 
-function Marco({ id, etiqueta, ayuda, ocultarEtiqueta, className, children }: Comun & { id: string; className?: string; children: ReactNode }) {
+export function Marco({ id, etiqueta, ayuda, ocultarEtiqueta, className, children }: Comun & { id: string; className?: string; children: ReactNode }) {
   return (
     <div className={cx("min-w-0", className)}>
       <label htmlFor={id} className={ocultarEtiqueta ? "sr-only" : "mb-1.5 block text-[15px] font-medium"}>{etiqueta}</label>

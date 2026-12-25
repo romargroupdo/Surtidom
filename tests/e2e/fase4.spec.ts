@@ -252,8 +252,24 @@ test("administrador: producto con foto, CSV, inventario, traslado, cupón, negoc
   await p.getByLabel("Categoría").selectOption({ label: "Cables" });
   await p.getByLabel("SKU").fill(`${marca}-M`);
   await p.getByLabel("Precio al detalle (RD$)").fill("250");
+  await p.getByLabel("Costo (RD$)").fill("100");
+  // Costo y ganancia calculan el precio con ITBIS; si se escribe el precio, sale la ganancia
+  await p.getByLabel("Ganancia clientes finales (%)").click();
+  await p.getByRole("option", { name: "50%", exact: true }).click();
+  await expect(p.getByLabel("Precio al detalle (RD$)")).toHaveValue("177.00");
+  await expect(p.getByText("Ganas RD$ 50.00 por unidad")).toBeVisible();
+  await p.getByLabel("Costo (RD$)").fill("200");
+  await expect(p.getByLabel("Precio al detalle (RD$)")).toHaveValue("354.00");
+  await p.getByLabel("Precio al detalle (RD$)").fill("250");
   await p.getByLabel("Costo (RD$)").fill("85.50");
-  await p.getByRole("button", { name: "Agregar escala" }).click();
+  await expect(p.getByLabel("Precio al detalle (RD$)")).toHaveValue("250");
+  await expect(p.getByLabel("Ganancia clientes finales (%)")).toHaveValue("147.8");
+  // La lista también se maneja con el teclado
+  await p.getByLabel("Ganancia empresas (%)").press("ArrowDown");
+  await p.getByLabel("Ganancia empresas (%)").press("ArrowDown");
+  await p.getByLabel("Ganancia empresas (%)").press("Enter");
+  await expect(p.getByLabel("Ganancia empresas (%)")).toHaveValue("10");
+  await expect(p.getByLabel("Precio c/u (RD$)")).toHaveValue("111.00");
   await p.getByLabel("Desde (unidades)").fill("6");
   await p.getByLabel("Precio c/u (RD$)").fill("260");
   await p.getByRole("button", { name: "Crear producto" }).click();
@@ -357,12 +373,16 @@ test("administrador: producto con foto, CSV, inventario, traslado, cupón, negoc
   await si(p);
   await expect(p.getByText("Aprobado", { exact: true })).toBeVisible();
   await p.getByLabel("SKU de la variante").fill(`${marca}-M`);
+  await p.getByRole("option", { name: new RegExp(`${marca}-M`) }).click();
+  await p.getByLabel("Ganancia (%)").fill("30");
+  await expect(p.getByLabel("Precio especial (RD$)")).toHaveValue("131.00");
   await p.getByLabel("Precio especial (RD$)").fill("300");
   await p.getByRole("button", { name: "Agregar precio especial" }).click();
   await expect(p.getByText("El precio especial debe ser menor que el precio al detalle.")).toBeVisible();
   await p.getByLabel("Precio especial (RD$)").fill("120");
   await p.getByRole("button", { name: "Agregar precio especial" }).click();
   await expect(p.getByText("RD$ 120.00 (detalle RD$ 275.00)")).toBeVisible();
+  await expect(p.getByLabel("SKU de la variante")).toHaveValue("");
   await sinDesborde(p);
 
   // Pago por revisar

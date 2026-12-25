@@ -4,10 +4,12 @@ import { MapPin, Phone, Printer } from "lucide-react";
 import { asignarRepartidor, cambiarAlmacen, cambiarEstado, crearDevolucion, entregarDesdePanel, fallarDesdePanel, guardarComision, guardarEnvio, marcarReembolso, permitirAlRecibir } from "@/acciones/panel/pedidos";
 import { BotonAviso } from "@/components/admin/avisar";
 import { Casilla, Encabezado, Entrada, Seccion, Selector } from "@/components/admin/campos";
+import { EntradaLista } from "@/components/admin/entrada-lista";
 import { ESTADO_DEVOLUCION, ESTADO_PAGO, ESTADO_TRASLADO, EstadoPedido, METODO_PAGO } from "@/components/admin/estado";
 import { FormAccion } from "@/components/admin/formulario";
 import { Totales } from "@/components/tienda/totales";
 import { Aviso, BotonEnlace, Etiqueta } from "@/components/ui/basicos";
+import { EMPRESAS_ENVIO, MOTIVOS_CANCELAR, MOTIVOS_DEVOLUCION, MOTIVOS_DEVUELTO, MOTIVOS_FALLO } from "@/lib/opciones";
 import { almacenes, equipoDe } from "@/lib/admin";
 import { PLANTILLAS, type Plantilla } from "@/lib/avisos";
 import { dinero, ESTADO_PEDIDO, fechaHora, METODO_ENVIO, telefono } from "@/lib/formato";
@@ -73,7 +75,7 @@ export default async function DetallePedido({ params }: Props) {
             <Seccion titulo="Registrar devolución">
               <FormAccion accion={crearDevolucion} boton="Registrar devolución" variante="borde" limpiar>
                 <Selector name="articulo" etiqueta="Artículo">{o.order_items.map((i) => <option key={i.id} value={i.id}>{i.product_name}, {i.variant_name} ({i.quantity})</option>)}</Selector>
-                <div className="grid gap-4 sm:grid-cols-[120px_1fr]"><Entrada name="cantidad" etiqueta="Cantidad" inputMode="numeric" defaultValue="1" /><Entrada name="motivo" etiqueta="Motivo" maxLength={300} /></div>
+                <div className="grid gap-4 sm:grid-cols-[120px_1fr]"><Entrada name="cantidad" etiqueta="Cantidad" inputMode="numeric" defaultValue="1" /><EntradaLista opciones={MOTIVOS_DEVOLUCION} name="motivo" etiqueta="Motivo" maxLength={300} /></div>
               </FormAccion>
             </Seccion>
           )}
@@ -148,7 +150,7 @@ export default async function DetallePedido({ params }: Props) {
 
           <Seccion titulo="Envío y guía">
             <FormAccion accion={guardarEnvio} boton="Guardar envío" variante="borde" ocultos={id}>
-              <Entrada name="empresa" etiqueta="Empresa de envío" defaultValue={o.envio?.carrier_name ?? ""} maxLength={80} />
+              <EntradaLista opciones={EMPRESAS_ENVIO} name="empresa" etiqueta="Empresa de envío" defaultValue={o.envio?.carrier_name ?? ""} maxLength={80} />
               <Entrada name="numero" etiqueta="Número de guía" defaultValue={o.envio?.tracking_number ?? ""} maxLength={80} />
               <Entrada name="enlace" etiqueta="Enlace de rastreo" type="url" placeholder="https://" defaultValue={o.envio?.tracking_url ?? ""} />
               {o.admin && <Entrada name="costo" etiqueta="Lo que pagas tú por el envío (RD$)" inputMode="decimal" defaultValue={o.cuentas?.envioAnotado ? paraCampoPesos(o.cuentas.envio) : ""} />}
@@ -182,7 +184,7 @@ function Siguiente({ o }: { o: PedidoPanel }) {
       {o.status === "en_camino" && (
         <div className="grid gap-6 sm:grid-cols-2">
           <FormAccion accion={entregarDesdePanel} boton="Marcar entregado" ocultos={id} confirmar={o.porCobrar ? `¿Confirmas que se cobraron ${dinero(o.porCobrar)}?` : undefined}><Entrada name="recibe" etiqueta="Quién recibió" maxLength={120} /></FormAccion>
-          <FormAccion accion={fallarDesdePanel} boton="Intento fallido" variante="borde" ocultos={id}><Entrada name="motivo" etiqueta="Motivo" maxLength={300} ayuda="El cliente lo verá en su pedido." /><Casilla name="rechazo" etiqueta="El cliente rechazó el pedido" /></FormAccion>
+          <FormAccion accion={fallarDesdePanel} boton="Intento fallido" variante="borde" ocultos={id}><EntradaLista opciones={MOTIVOS_FALLO} name="motivo" etiqueta="Motivo" maxLength={300} ayuda="El cliente lo verá en su pedido." /><Casilla name="rechazo" etiqueta="El cliente rechazó el pedido" /></FormAccion>
         </div>
       )}
       {o.status === "entregado" && <p className="text-[15px]">Pedido entregado. No queda nada por hacer.</p>}
@@ -190,7 +192,7 @@ function Siguiente({ o }: { o: PedidoPanel }) {
         <details className="border-t border-borde pt-2">
           <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-medium text-error">{cancela ? "Cancelar pedido" : "Marcar todo como devuelto"}</summary>
           <FormAccion className="pt-3" accion={cambiarEstado} boton={cancela ? "Cancelar pedido" : "Marcar devuelto"} variante="negro" ocultos={{ ...id, estado: cancela ? "cancelado" : "devuelto" }} confirmar={cancela ? "Se libera la existencia apartada y no se puede deshacer." : "Los artículos quedan por revisar; no entran a existencia hasta que confirmes que están buenos."}>
-            <Entrada name="nota" etiqueta="Motivo" maxLength={300} ayuda="El cliente lo verá en su pedido." />
+            <EntradaLista opciones={cancela ? MOTIVOS_CANCELAR : MOTIVOS_DEVUELTO} name="nota" etiqueta="Motivo" maxLength={300} ayuda="El cliente lo verá en su pedido." />
           </FormAccion>
         </details>
       )}

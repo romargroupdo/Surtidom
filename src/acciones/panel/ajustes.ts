@@ -5,8 +5,8 @@ import { z } from "zod";
 import { operar, type Resultado } from "@/lib/admin";
 import { comprobarArchivo, permisoSubida, RUTA_IMAGEN } from "@/lib/archivos";
 import { exigirRol } from "@/lib/auth";
-import { clienteSecreto } from "@/lib/supabase/server";
-import { casilla, enlaceInterno, entero, esquemaCuentas, esquemaId, esquemaZona, fecha, pesos, precio, telefonoRD, texto, vacio } from "@/lib/validacion-panel";
+import { clienteSecreto, clienteSesion } from "@/lib/supabase/server";
+import { casilla, enlaceInterno, entero, esquemaCuentas, esquemaId, esquemaZona, fecha, paraCampoPesos, pesos, precio, telefonoRD, texto, vacio } from "@/lib/validacion-panel";
 
 const ADMIN = ["admin"] as ["admin"];
 
@@ -24,6 +24,19 @@ export const agregarEspecial = async (f: FormData) =>
     if (d.precio >= v.data.price_cents) return { mensaje: "El precio especial debe ser menor que el precio al detalle." };
     return db.from("business_prices").insert({ business_id: d.negocio, variant_id: v.data.id, price_cents: d.precio, starts_at: d.desde, ends_at: d.hasta });
   }, "Precio especial agregado.");
+/** Para elegir el artículo de un precio especial. Lleva el costo: solo administradores. */
+export async function articulosConPrecio(q: string) {
+  await exigirRol("admin");
+  const db = await clienteSesion();
+  const halla = (await db.rpc("inventory_search", { p_text: String(q).slice(0, 80), p_limit: 8 })).data ?? [];
+  if (!halla.length) return [];
+  const { data } = await db.from("product_variants").select("id, price_cents, variant_costs(cost_cents), products(itbis_rate)").in("id", halla.map((x) => x.variant_id));
+  const por = new Map((data ?? []).map((v) => [v.id, v]));
+  return halla.flatMap((x) => {
+    const v = por.get(x.variant_id), nombre = x.variant === "Única" ? x.product : `${x.product}, ${x.variant}`;
+    return v ? [{ valor: x.sku, texto: nombre, detalle: `${x.sku}. Detalle RD$ ${paraCampoPesos(v.price_cents)}`, nombre, precio: paraCampoPesos(v.price_cents), costo: paraCampoPesos(v.variant_costs?.cost_cents), itbis: String(Math.round((v.products?.itbis_rate ?? 0) * 10000) / 100) }] : [];
+  });
+}
 export const quitarEspecial = async (f: FormData) => operar(ADMIN, z.object({ precio: esquemaId }), f, (d, db) => db.from("business_prices").delete().eq("id", d.precio), "Precio quitado.");
 
 /* ---------- Zonas ---------- */

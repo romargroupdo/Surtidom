@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
 import { revisarPago } from "@/acciones/panel/pedidos";
-import { Encabezado, Entrada, Seccion } from "@/components/admin/campos";
+import { Encabezado, Seccion } from "@/components/admin/campos";
+import { EntradaLista } from "@/components/admin/entrada-lista";
 import { FormAccion } from "@/components/admin/formulario";
 import { BotonEnlace, EstadoVacio } from "@/components/ui/basicos";
+import { MOTIVOS_COMPROBANTE } from "@/lib/opciones";
 import { leer } from "@/lib/admin";
 import { enlaceTemporal } from "@/lib/archivos";
 import { exigirRol } from "@/lib/auth";
@@ -37,7 +39,7 @@ export default async function Pagos() {
             <p className="text-sm text-gris">Comprueba en tu banco que el dinero llegó. Una foto no lo demuestra.</p>
             <FormAccion accion={revisarPago} boton="Aprobar pago" confirmar={`¿Ya viste los ${dinero(p.amount_cents)} en tu cuenta?`} ocultos={{ pago: p.id, decision: "aprobar" }} ancho />
             <details><summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-medium text-error">Rechazar</summary>
-              <FormAccion className="pt-3" accion={revisarPago} boton="Rechazar comprobante" variante="negro" ocultos={{ pago: p.id, decision: "rechazar" }}><Entrada name="nota" etiqueta="Motivo" maxLength={300} ayuda="El cliente lo verá y podrá subir otro." /></FormAccion>
+              <FormAccion className="pt-3" accion={revisarPago} boton="Rechazar comprobante" variante="negro" ocultos={{ pago: p.id, decision: "rechazar" }}><EntradaLista opciones={MOTIVOS_COMPROBANTE} name="nota" etiqueta="Motivo" maxLength={300} ayuda="El cliente lo verá y podrá subir otro." /></FormAccion>
             </details>
           </Seccion>
         ))}

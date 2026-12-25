@@ -3,8 +3,10 @@ import Link from "next/link";
 import { Boxes } from "lucide-react";
 import { fijarMinimo, moverExistencia } from "@/acciones/panel/inventario";
 import { Buscar, Encabezado, Entrada, Paginas, Pildoras, Selector } from "@/components/admin/campos";
+import { EntradaLista } from "@/components/admin/entrada-lista";
 import { FormAccion } from "@/components/admin/formulario";
 import { BotonEnlace, cx, EstadoVacio, Etiqueta, Tarjeta } from "@/components/ui/basicos";
+import { MINIMOS, MOTIVOS_AJUSTE } from "@/lib/opciones";
 import { almacenes, leer, PAGINA, pagina, uno } from "@/lib/admin";
 import { exigirRol } from "@/lib/auth";
 import { clienteSesion } from "@/lib/supabase/server";
@@ -57,13 +59,13 @@ export default async function Inventario({ searchParams }: PageProps<"/admin/inv
                       <div className="grid gap-4 sm:grid-cols-2">
                         <Selector name="almacen" etiqueta="Almacén">{propios.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Selector>
                         <Selector name="tipo" etiqueta="Movimiento"><option value="entrada">Entrada de mercancía</option><option value="sumar">Ajuste: sumar</option><option value="restar">Ajuste: restar</option></Selector>
-                        <Entrada name="cantidad" etiqueta="Cantidad" inputMode="numeric" /><Entrada name="motivo" etiqueta="Motivo" maxLength={200} ayuda="Obligatorio en los ajustes." />
+                        <Entrada name="cantidad" etiqueta="Cantidad" inputMode="numeric" /><EntradaLista opciones={MOTIVOS_AJUSTE} name="motivo" etiqueta="Motivo" maxLength={200} ayuda="Obligatorio en los ajustes." />
                       </div>
                     </FormAccion>
                   </details>
                   <details className="w-full"><summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-medium underline underline-offset-4">Aviso de mínimo</summary>
                     <FormAccion className="pt-3" accion={fijarMinimo} boton="Guardar mínimo" variante="borde" ocultos={{ variante: v.variant_id }}>
-                      <div className="grid gap-4 sm:grid-cols-2"><Selector name="almacen" etiqueta="Almacén">{propios.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Selector><Entrada name="minimo" etiqueta="Avisar desde" inputMode="numeric" ayuda="Usa 0 para no avisar." /></div>
+                      <div className="grid gap-4 sm:grid-cols-2"><Selector name="almacen" etiqueta="Almacén">{propios.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Selector><EntradaLista opciones={MINIMOS} name="minimo" etiqueta="Avisar desde" inputMode="numeric" ayuda="Usa 0 para no avisar." /></div>
                     </FormAccion>
                   </details>
                   <Link href={`/admin/inventario/historial?articulo=${v.variant_id}`} className="inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">Ver historial</Link>
