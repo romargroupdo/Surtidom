@@ -62,8 +62,8 @@ for (const quien of ["visitante", "persona", "pendiente"] as const) {
     if (quien !== "visitante") await entrarComo(page, quien);
     for (const ruta of ["/", "/categorias/audifonos", AUDIFONOS]) await page.goto(ruta, { waitUntil: "networkidle" });
     await fijarCantidad(page, 100);
-    await expect(page.getByTestId("precio")).toHaveText("RD$ 1,250.00");
-    await expect(page.getByTestId("total")).toHaveText("RD$ 125,000.00");
+    await expect(page.getByTestId("precio")).toHaveText("RD$ 1,250");
+    await expect(page.getByTestId("total")).toHaveText("RD$ 125,000");
     await expect(page.getByText("Precios al por mayor")).toHaveCount(0);
     const todo = await red();
     expect(todo).toContain("125000"); // control: sí se está leyendo la red
@@ -79,12 +79,12 @@ test("negocio aprobado: escalas, límites y aviso de ahorro", async ({ page }) =
 
   await page.goto("/producto/cable-usb-c-trenzado");
   await expect(page.getByText("Precios al por mayor")).toBeVisible();
-  for (const [n, precio] of [[5, "250.00"], [6, "180.00"], [23, "180.00"], [24, "150.00"], [99, "150.00"], [100, "135.00"]] as const) {
+  for (const [n, precio] of [[5, "250"], [6, "180"], [23, "180"], [24, "150"], [99, "150"], [100, "135"]] as const) {
     await fijarCantidad(page, n);
     await expect(page.getByTestId("precio")).toHaveText(`RD$ ${precio}`);
   }
   await fijarCantidad(page, 2);
-  await expect(page.getByText("Agrega 4 más y paga RD$ 180.00 c/u.")).toBeVisible();
+  await expect(page.getByText("Agrega 4 más y paga RD$ 180 c/u.")).toBeVisible();
   await sinDesborde(page);
 });
 
@@ -122,11 +122,11 @@ test("buscar, filtrar, ordenar y quitar filtros", async ({ page }) => {
 test("producto: variantes, existencia, entrega, compartir y combo", async ({ page }) => {
   await page.goto("/producto/cable-usb-c-trenzado");
   await page.getByText("2 metros").click();
-  await expect(page.getByTestId("precio")).toHaveText("RD$ 325.00");
+  await expect(page.getByTestId("precio")).toHaveText("RD$ 325");
 
   await page.getByLabel("¿Dónde lo recibes?").selectOption({ label: "La Vega" });
   await expect(page.getByText("Entrega el mismo día o en 1 día")).toBeVisible();
-  await expect(page.getByText("Envío: RD$ 200.00.")).toBeVisible();
+  await expect(page.getByText("Envío: RD$ 200.")).toBeVisible();
   await page.getByLabel("¿Dónde lo recibes?").selectOption({ label: "Pedernales" });
   await expect(page.getByText("Todavía no entregamos en este municipio.")).toBeVisible();
 

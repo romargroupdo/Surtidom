@@ -180,7 +180,7 @@ test("del pedido a la entrega: almacén, repartidor y cliente en tiempo real", a
   await sinDesborde(pc);
   await pc.getByRole("button", { name: "Volver a pedir" }).click();
   await pc.waitForURL("**/carrito");
-  await expect(pc.getByTestId("total-pedido").filter({ visible: true })).toHaveText("RD$ 236.00");
+  await expect(pc.getByTestId("total-pedido").filter({ visible: true })).toHaveText("RD$ 236");
   // Al repartidor no le abre un pedido que no es suyo ni el panel
   const ajeno = await pedido((await servidor.from("product_variants").select("id").eq("sku", `${marca}-ruta`).single()).data!.id, null);
   await pr.goto(`/reparto/${ajeno.numero}`);
@@ -292,7 +292,7 @@ test("administrador: producto con foto, CSV, inventario, traslado, cupón, negoc
   await p.getByRole("button", { name: "Guardar producto" }).click();
   await expect(p.getByText("Producto guardado")).toBeVisible();
   await p.goto(`/producto/${marca.toLowerCase()}-cable-manual`);
-  await expect(p.locator("#contenido").getByText("RD$ 275.00").first()).toBeVisible();
+  await expect(p.locator("#contenido").getByText("RD$ 275").first()).toBeVisible();
 
   // CSV: primero con error, luego bien
   const archivo = (precio: string) => ({ name: "p.csv", mimeType: "text/csv", buffer: Buffer.from(`producto;categoria;variante;sku;precio;costo;existencia_santo_domingo;activo\n${marca} Importado;Cables;Negro;${marca}-N;${precio};50;12;si\n${marca} Importado;Cables;Blanco;${marca}-B;150;50;3;si\n`) });

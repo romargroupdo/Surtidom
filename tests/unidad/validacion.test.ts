@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { dinero, fechaHora, telefono } from "@/lib/formato";
+import { dinero, dineroCorto, fechaHora, telefono } from "@/lib/formato";
 import { esPrivada, rutaSegura } from "@/lib/rutas";
 import { esquemaClave, esquemaNegocio, esquemaRegistro, estadoInvalido } from "@/lib/validacion";
 
 describe("formato", () => {
   it("muestra pesos dominicanos", () => {
     expect(dinero(125000)).toBe("RD$\u00a01,250.00");
+    expect(dineroCorto(125000)).toBe("RD$\u00a01,250");
+    expect(dineroCorto(125050)).toBe("RD$\u00a01,250.50");
     expect(dinero(5)).toBe("RD$\u00a00.05");
     expect(dinero(-45050)).toBe("-RD$\u00a0450.50");
   });

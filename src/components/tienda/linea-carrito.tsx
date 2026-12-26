@@ -8,7 +8,7 @@ import { cambiar } from "@/acciones/carrito";
 import { Contador } from "@/components/ui/contador";
 import { cx } from "@/components/ui/basicos";
 import type { LineaCarrito as Linea } from "@/lib/carrito";
-import { dinero } from "@/lib/formato";
+import { dineroCorto } from "@/lib/formato";
 import { urlArchivo } from "@/lib/sitio";
 
 export function LineaCarrito({ linea: l }: { linea: Linea }) {
@@ -30,8 +30,8 @@ export function LineaCarrito({ linea: l }: { linea: Linea }) {
             <Link href={`/producto/${l.slug}`} className="font-semibold leading-snug hover:underline">{l.nombre}</Link>
             {l.variante !== "Única" && <p className="text-sm text-gris">{l.variante}</p>}
             <p className="text-sm">
-              {dinero(l.precio)} c/u
-              {l.precio < l.detalle && <> <s className="text-gris"><span className="sr-only">antes </span>{dinero(l.detalle)}</s></>}
+              {dineroCorto(l.precio)} c/u
+              {l.precio < l.detalle && <> <s className="text-gris"><span className="sr-only">antes </span>{dineroCorto(l.detalle)}</s></>}
               {(l.regla === "escala" || l.regla === "especial") && <span className="font-semibold text-exito"> Al por mayor</span>}
             </p>
           </div>
@@ -41,14 +41,14 @@ export function LineaCarrito({ linea: l }: { linea: Linea }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Contador valor={cantidad} alCambiar={poner} etiqueta={`Cantidad de ${nombre}`} deshabilitado={pendiente} />
-          <p className="font-titulo font-bold">{dinero(l.total)}</p>
+          <p className="font-titulo font-bold">{dineroCorto(l.total)}</p>
         </div>
         {l.maximo !== null && (
           <div role="alert" className="text-sm font-medium text-error">
             {l.maximo > 0 ? <>Solo podemos venderte {l.maximo}. <button type="button" disabled={pendiente} onClick={() => poner(l.maximo!)} className="min-h-11 underline underline-offset-4">Poner {l.maximo}</button></> : "Agotado. Quítalo para continuar."}
           </div>
         )}
-        {l.ahorro && l.maximo === null && <p className="text-sm font-medium text-exito">Agrega {l.ahorro.faltan} más y paga {dinero(l.ahorro.precio)} c/u.</p>}
+        {l.ahorro && l.maximo === null && <p className="text-sm font-medium text-exito">Agrega {l.ahorro.faltan} más y paga {dineroCorto(l.ahorro.precio)} c/u.</p>}
       </div>
     </li>
   );

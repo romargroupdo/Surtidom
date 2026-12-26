@@ -106,13 +106,13 @@ test("invitado: carrito, pago por transferencia, comprobante y enlace privado", 
   await expect(page.getByText("Agregado al carrito")).toBeVisible();
   await expect(page.getByTestId("contador").last()).toHaveText(/^1/);
   await page.getByRole("link", { name: "Ver carrito" }).click();
-  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 625.00");
+  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 625");
   await page.getByRole("button", { name: "Agregar uno" }).click();
-  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 1,250.00");
+  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 1,250");
 
   await page.getByLabel("¿Dónde lo recibes?").selectOption({ label: "Santo Domingo de Guzmán" });
-  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 1,450.00");
-  await expect(page.getByText("Te faltan RD$ 1,250.00 para el envío gratis.")).toBeVisible();
+  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 1,450");
+  await expect(page.getByText("Te faltan RD$ 1,250 para el envío gratis.")).toBeVisible();
   await sinDesborde(page);
 
   await page.getByRole("link", { name: "Continuar al pago" }).click();
@@ -241,20 +241,20 @@ test("negocio: mínimo del pedido, escala y precio al por mayor en lo cobrado", 
   await entrar(page, email);
   await agregar(page, "cable-usb-c-trenzado", 6);
   await page.goto("/carrito");
-  await expect(page.getByText("Te faltan RD$ 1,920.00 para comprar con precio al por mayor.")).toBeVisible();
-  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 1,500.00");
+  await expect(page.getByText("Te faltan RD$ 1,920 para comprar con precio al por mayor.")).toBeVisible();
+  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 1,500");
   const campo = page.getByRole("textbox", { name: /Cantidad de Cable/ });
   await campo.fill("20");
   await campo.press("Enter");
-  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 3,600.00");
-  await expect(page.getByText("Agrega 4 más y paga RD$ 150.00 c/u.")).toBeVisible();
+  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 3,600");
+  await expect(page.getByText("Agrega 4 más y paga RD$ 150 c/u.")).toBeVisible();
   await campo.fill("99999");
   await campo.press("Enter");
   await expect(page.getByText(/Solo podemos venderte/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Continuar al pago" })).toBeDisabled();
   await campo.fill("24");
   await campo.press("Enter");
-  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 3,600.00");
+  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 3,600");
   await expect(page.getByText("Solo podemos venderte")).toHaveCount(0);
 
   await page.getByRole("link", { name: "Continuar al pago" }).click();
