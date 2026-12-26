@@ -6,7 +6,7 @@ import { BotonMas } from "@/components/tienda/agregar";
 import { Corazon } from "@/components/tienda/corazon";
 import { cx, Esqueleto, TituloSeccion } from "@/components/ui/basicos";
 import { mayorDesde, misFavoritos, type TarjetaProducto as Datos } from "@/lib/catalogo";
-import { dinero } from "@/lib/formato";
+import { dineroCorto } from "@/lib/formato";
 import { urlArchivo } from "@/lib/sitio";
 
 const MEDIDAS = "(min-width: 1280px) 230px, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw";
@@ -15,7 +15,6 @@ export function TarjetaProducto({ p, grupo, prioridad }: { p: Datos; grupo: stri
   const oferta = p.vigente < p.detalle;
   const agotado = p.existencia === "agotado";
   const etiqueta = agotado ? "Agotado" : oferta ? `-${Math.round((1 - p.vigente / p.detalle) * 100)}%` : p.nuevo ? "Nuevo" : null;
-  const [moneda, monto] = dinero(p.vigente).split("\u00a0");
   return (
     <article className="group relative flex h-full flex-col rounded-tarjeta border border-borde bg-white p-1.5">
       <div className="relative aspect-square overflow-hidden rounded-[18px] bg-suave">
@@ -44,19 +43,17 @@ export function TarjetaProducto({ p, grupo, prioridad }: { p: Datos; grupo: stri
           </Link>
         </h3>
         <div className="mt-auto pb-2 pt-1 text-sm">
-          {oferta && <p className="text-gris"><span className="sr-only">Antes </span><s>{dinero(p.detalle)}</s></p>}
+          {oferta && <p className="text-gris"><span className="sr-only">Antes </span><s>{dineroCorto(p.detalle)}</s></p>}
           <Suspense fallback={null}><AlMayor id={p.id} vigente={p.vigente} grupo={grupo} /></Suspense>
         </div>
       </div>
-      <div className="@container">
-      <div className="flex items-center justify-between gap-1.5 rounded-full bg-suave pl-4 @[11rem]:pl-3">
-        {/* En tarjetas estrechas "RD$" va arriba del monto: en una sola línea choca con el botón. */}
-        <p className="whitespace-nowrap font-titulo text-[15px] font-bold leading-[1.15] @[11rem]:leading-normal">
+      <div className="flex items-center justify-between gap-1.5 rounded-full bg-suave pl-3">
+        {/* Con espacio normal: si el precio no cabe junto al botón, el monto baja a otra línea en vez de chocar. */}
+        <p className="min-w-0 font-titulo text-[15px] font-bold leading-[1.15]">
           {p.variosPrecios && <span className="sr-only">Desde </span>}
-          {moneda}<br className="@[11rem]:hidden" /><span className="hidden @[11rem]:inline">{"\u00a0"}</span>{monto}
+          {dineroCorto(p.vigente).replace("\u00a0", " ")}
         </p>
         <BotonMas id={p.id} slug={p.slug} nombre={p.nombre} agotado={agotado} />
-      </div>
       </div>
       <div className="absolute right-1.5 top-1.5">
         <Suspense fallback={<Corazon id={p.id} nombre={p.nombre} activo={false} />}><CorazonSesion id={p.id} nombre={p.nombre} /></Suspense>
@@ -70,7 +67,7 @@ async function CorazonSesion({ id, nombre }: { id: string; nombre: string }) {
 }
 async function AlMayor({ id, vigente, grupo }: { id: string; vigente: number; grupo: string }) {
   const desde = (await mayorDesde(grupo)).get(id);
-  return desde !== undefined && desde < vigente ? <p className="font-semibold text-exito">Al mayor desde <span className="whitespace-nowrap">{dinero(desde)}</span></p> : null;
+  return desde !== undefined && desde < vigente ? <p className="font-semibold text-exito">Al mayor desde <span className="whitespace-nowrap">{dineroCorto(desde)}</span></p> : null;
 }
 
 const grupoDe = (productos: Datos[]) => productos.map((p) => p.id).join(",");

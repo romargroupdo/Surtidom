@@ -6,6 +6,9 @@ export function dinero(centavos: number): string {
   return `${signo}RD$\u00a0${pesos.format(Math.abs(centavos) / 100)}`;
 }
 
+/** Para las tarjetas: 125000 -> "RD$ 1,250". Si tiene centavos, los muestra. */
+export const dineroCorto = (centavos: number) => dinero(centavos).replace(/\.00$/, "");
+
 /** "8095551234" -> "809-555-1234" */
 export const telefono = (t: string) => t.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1-$2-$3");
 

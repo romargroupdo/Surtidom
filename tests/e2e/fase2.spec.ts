@@ -53,7 +53,7 @@ function escuchar(page: Page) {
   return async () => (await Promise.all(cuerpos)).join("\n");
 }
 // Escalas de los audífonos de ejemplo, en centavos y en pesos.
-const SECRETOS = ["119000", "105000", "94000", "1,190.00", "1,050.00", "940.00", "62000", "minimoPedido", "Al mayor desde"];
+const SECRETOS = ["119000", "105000", "94000", "1,190", "1,050", "940.00", "RD$\u00a0940", "62000", "minimoPedido", "Al mayor desde"];
 const AUDIFONOS = "/producto/audifonos-inalambricos";
 
 for (const quien of ["visitante", "persona", "pendiente"] as const) {
@@ -74,7 +74,7 @@ for (const quien of ["visitante", "persona", "pendiente"] as const) {
 test("negocio aprobado: escalas, límites y aviso de ahorro", async ({ page }) => {
   await entrarComo(page, "aprobado");
   await page.goto("/categorias/cables");
-  await expect(page.getByText("Al mayor desde RD$ 135.00").first()).toBeVisible();
+  await expect(page.getByText("Al mayor desde RD$ 135").first()).toBeVisible();
   await sinDesborde(page);
 
   await page.goto("/producto/cable-usb-c-trenzado");
