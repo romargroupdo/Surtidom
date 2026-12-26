@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { armarPaquete, articulosDe, camposDocumento, documento, esquemaEnvio, esquemaPaquete, firmaValida, motivoDe, soloNecesario } from "@/lib/juyendo-datos";
 import { readdirSync, readFileSync } from "node:fs";
-import { aLugares, metros, separarNumero } from "@/lib/buscar-lugar";
+import { aLugares, calleMasCercana, metros, separarNumero } from "@/lib/buscar-lugar";
 import { CENTROS, leerUbicacion } from "@/lib/ubicacion";
 
 describe("firma de los avisos", () => {
@@ -86,6 +86,15 @@ describe("buscador de direcciones", () => {
     const r = (p: object) => ({ properties: { countrycode: "DO", city: "La Vega", ...p }, geometry: { coordinates: [-70.5, 19.2] as [number, number] } });
     expect(aLugares([r({ type: "street", name: "Calle Duarte", district: "Zona 3" }), r({ type: "street", name: "Calle Duarte", district: "Zona 3" }), r({ type: "house", name: "La Sirena", street: "Calle Oliver Lora" }), r({ name: "X", countrycode: "HT" }), r({ type: "locality", name: "Arenoso" })], "12"))
       .toMatchObject([{ valor: "Calle Duarte 12, Zona 3, La Vega", calle: "Calle Duarte", numero: "12", punto: { lat: 19.2, lng: -70.5 } }, { valor: "La Sirena, Calle Oliver Lora, La Vega", calle: "Calle Oliver Lora", numero: "" }, { valor: "Arenoso, La Vega", calle: "", numero: "" }]);
+  });
+  it("toma la calle cuyo trazo pasa bajo el pin, no la de centro más cercano", () => {
+    // Punto real en Santo Domingo donde el buscador daba la calle vecina.
+    const p = { lat: 18.438193, lng: -69.963352 };
+    const larga = { nombre: "Calle Proyecto", geometria: { type: "LineString", coordinates: [[-69.96357, 18.43862], [-69.96345, 18.43819], [-69.96197, 18.43862]] } };
+    const vecina = { nombre: "Calle Nuevo Sistema", geometria: { type: "MultiLineString", coordinates: [[[-69.96341, 18.43789], [-69.963, 18.43782]]] } };
+    expect(calleMasCercana([vecina, larga], p)).toBe("Calle Proyecto");
+    expect(calleMasCercana([vecina, { ...larga, nombre: undefined }], p)).toBe("Calle Nuevo Sistema");
+    expect(calleMasCercana([larga], { lat: 18.5, lng: -69.9 })).toBeNull();
   });
   it("mide distancias cortas", () => expect(metros({ lat: 19.2, lng: -70.5 }, { lat: 19.201, lng: -70.5 })).toBeCloseTo(111.2, 0));
 });

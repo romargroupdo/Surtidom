@@ -5,6 +5,8 @@ export type Motor = {
   poner(p: Punto, centrar: boolean): void;
   quitarPin(): void;
   centrar(p: [number, number], acercamiento: number): void;
+  /** Nombre de la calle dibujada bajo un punto, si el mapa lo sabe. */
+  calleEn?(p: Punto): Promise<string | null>;
   destruir(): void;
 };
 export type Opciones = {

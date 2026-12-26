@@ -6,7 +6,7 @@ import { claseCampo, Marco, type Comun } from "@/components/admin/campos";
 import { cx } from "@/components/ui/basicos";
 import type { Opcion } from "@/lib/opciones";
 
-const llano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const llano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Campo de texto con lista: se elige una opción o se escribe otra cosa. Funciona con o sin `value`. */
 export function EntradaLista<T extends Opcion = Opcion>({ etiqueta, ayuda, ocultarEtiqueta, className, opciones = [], buscar, alElegir, onChange, elegirConEnter, ...p }:

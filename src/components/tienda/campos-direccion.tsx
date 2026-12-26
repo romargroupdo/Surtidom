@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { EntradaLista } from "@/components/admin/entrada-lista";
+import { EntradaLista, llano } from "@/components/admin/entrada-lista";
 import { EntradaMapa } from "@/components/admin/entrada-mapa";
 import { rellenar } from "@/components/mapa/rellenar";
 import { cx } from "@/components/ui/basicos";
 import { CampoForm } from "@/components/ui/formulario";
+import type { Lugar } from "@/lib/buscar-lugar";
 import type { Cobertura } from "@/lib/catalogo";
 
 export type ValoresDireccion = Partial<Record<"municipio" | "sector" | "calle" | "numero" | "referencia" | "latitud" | "longitud" | "ubicacion" | "documento" | "codigoPostal", string>>;
@@ -26,6 +27,7 @@ const claseSelect = (error: boolean) => cx("h-12 w-full rounded-2xl border bg-wh
 export function CamposDireccion({ cobertura, inicial = {}, errores = {}, juyendo = false }: { cobertura: Cobertura; /** Pide además la cédula, que exige Juyendo. */ juyendo?: boolean; inicial?: ValoresDireccion; errores?: Record<string, string> }) {
   const id = useId();
   const marco = useRef<HTMLDivElement>(null);
+  const sectorPuesto = useRef("");
   const [sector, setSector] = useState(inicial.sector ?? "");
   const [municipio, setMunicipio] = useState(inicial.municipio ?? "");
   const [provincia, setProvincia] = useState(() => cobertura.find((p) => p.municipios.some((m) => m.codigo === inicial.municipio))?.codigo ?? "");
@@ -34,6 +36,18 @@ export function CamposDireccion({ cobertura, inicial = {}, errores = {}, juyendo
   const oficiales = useSectores(municipio);
   const nombres = [...new Set([...sectores, ...oficiales])];
   const nombreProvincia = cobertura.find((p) => p.codigo === provincia)?.nombre;
+
+  /** La calle es siempre la del pin. El número y el sector solo se tocan si no los escribió la persona. */
+  const hallado = (l: Lugar) => {
+    rellenar(marco.current, "calle", l.calle, true);
+    rellenar(marco.current, "numero", l.numero);
+    const previo = sectorPuesto.current;
+    // "Zona 3" y parecidos son divisiones del mapa, no sectores que la gente use.
+    const barrio = l.barrio && !/^zona\b/i.test(l.barrio) ? l.barrio.slice(0, 80) : "";
+    const nuevo = nombres.find((n) => llano(n) === llano(barrio)) ?? barrio;
+    sectorPuesto.current = nuevo;
+    setSector((s) => (s && s !== previo ? s : nuevo));
+  };
 
   return (
     <div ref={marco} className="space-y-5">
@@ -56,7 +70,7 @@ export function CamposDireccion({ cobertura, inicial = {}, errores = {}, juyendo
       </div>
       <div>
         {/* La clave lo vacía al cambiar de municipio: un sector no pasa de uno a otro. */}
-        <EntradaLista key={municipio} name="sector" etiqueta="Sector" opciones={nombres.map((valor) => ({ valor }))} defaultValue={municipio === (inicial.municipio ?? "") ? inicial.sector ?? "" : ""} maxLength={80} disabled={!municipio} onChange={(e) => setSector(e.target.value)}
+        <EntradaLista key={municipio} name="sector" etiqueta="Sector" opciones={nombres.map((valor) => ({ valor }))} value={sector} maxLength={80} disabled={!municipio} onChange={(e) => setSector(e.target.value)}
           placeholder={municipio ? "Elige o escribe tu sector" : "Primero el municipio"} aria-invalid={Boolean(errores.sector)}
           ayuda={sectores.length ? `Sectores con tarifa propia: ${sectores.join(", ")}.` : "Escribe para buscarlo. Si no aparece, déjalo escrito."} />
         {errores.sector && <p className="mt-1.5 text-sm font-medium text-error">{errores.sector}</p>}
@@ -64,7 +78,7 @@ export function CamposDireccion({ cobertura, inicial = {}, errores = {}, juyendo
       <div>
         <EntradaMapa name="ubicacion" etiqueta="Punto de entrega en el mapa" provincia={nombreProvincia} municipio={municipios.find((m) => m.codigo === municipio)?.nombre} sector={sector} error={errores.latitud}
           inicial={inicial.ubicacion ?? (inicial.latitud && inicial.longitud ? `${inicial.latitud}, ${inicial.longitud}` : "")}
-          alHallar={(h) => { for (const n of ["calle", "numero"] as const) rellenar(marco.current, n, h[n]); }} />
+          alHallar={hallado} />
       </div>
       <div className="grid gap-5 sm:grid-cols-[2fr_1fr]">
         <CampoForm campo={{ nombre: "calle", etiqueta: "Calle", autoComplete: "address-line1", maxLength: 120 }} error={errores.calle} valor={inicial.calle ?? ""} />

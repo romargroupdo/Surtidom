@@ -1,6 +1,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { FullscreenControl, Map as Mapa, Marker, NavigationControl, setWorkerUrl, type LngLat } from "maplibre-gl";
 import { PAIS, PIN, type Motor, type Opciones } from "@/components/mapa/motor";
+import { calleMasCercana } from "@/lib/buscar-lugar";
 
 const TEXTOS = {
   "NavigationControl.ZoomIn": "Acercar", "NavigationControl.ZoomOut": "Alejar", "FullscreenControl.Enter": "Pantalla completa", "FullscreenControl.Exit": "Salir de pantalla completa",
@@ -41,9 +42,16 @@ export async function mapaModerno(caja: HTMLElement, { inicial, centro, alMarcar
       nuevo.on("dragstart", () => { antes = nuevo.getLngLat(); });
       nuevo.on("dragend", () => { if (!alMarcar(de(nuevo.getLngLat()))) nuevo.setLngLat(antes); });
     }
-    if (centrar) m.jumpTo({ center: p, zoom: Math.max(m.getZoom(), 17) });
+    if (centrar || m.getZoom() < 14) m.jumpTo({ center: p, zoom: Math.max(m.getZoom(), 17) });
   };
   m.on("click", (e) => { alMarcar(de(e.lngLat)); });
   if (inicial) poner(inicial, false);
-  return { poner, quitarPin: () => { pin?.remove(); pin = null; }, centrar: ([lat, lng], zoom) => { m.jumpTo({ center: [lng, lat], zoom }); }, destruir: () => { m.remove(); dentro.remove(); } };
+  const calleEn: Motor["calleEn"] = async (p) => {
+    // Los nombres de las calles pequeñas solo vienen de cerca, y hay que esperar a que lleguen.
+    if (m.getZoom() < 14) return null;
+    await new Promise<void>((listo) => { const t = setTimeout(listo, 4000); m.once("idle", () => { clearTimeout(t); listo(); }); m.triggerRepaint(); });
+    if (!vigente()) return null;
+    return calleMasCercana(m.querySourceFeatures("openmaptiles", { sourceLayer: "transportation_name" }).map((f) => ({ nombre: f.properties.name, geometria: f.geometry })), p);
+  };
+  return { poner, calleEn, quitarPin: () => { pin?.remove(); pin = null; }, centrar: ([lat, lng], zoom) => { m.jumpTo({ center: [lng, lat], zoom }); }, destruir: () => { m.remove(); dentro.remove(); } };
 }

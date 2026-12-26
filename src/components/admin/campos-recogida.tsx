@@ -21,7 +21,7 @@ export function CamposRecogida({ punto, personas, provincia }: { punto: Punto; p
         <Entrada name="telefono" etiqueta="Teléfono" type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
         <Entrada name="documento" etiqueta="Su cédula o pasaporte" maxLength={25} autoComplete="off" value={documento} onChange={(e) => setDocumento(e.target.value)} />
       </div>
-      <EntradaMapa name="ubicacion" etiqueta="Ubicación" inicial={punto.ubicacion} provincia={provincia} alHallar={(h) => rellenar(marco.current, "direccion", h.valor)} />
+      <EntradaMapa name="ubicacion" etiqueta="Ubicación" inicial={punto.ubicacion} provincia={provincia} alHallar={(h) => rellenar(marco.current, "direccion", h.valor, true)} />
       <Entrada name="direccion" etiqueta="Dirección" maxLength={255} defaultValue={punto.direccion} ayuda="Calle, número y sector." />
       <Entrada name="indicaciones" etiqueta="Indicaciones para el mensajero (opcional)" maxLength={255} defaultValue={punto.indicaciones} />
     </div>

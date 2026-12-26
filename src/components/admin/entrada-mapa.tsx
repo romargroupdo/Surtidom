@@ -5,7 +5,7 @@ import { LoaderCircle, LocateFixed } from "lucide-react";
 import { EntradaLista } from "@/components/admin/entrada-lista";
 import type { Motor, Opciones } from "@/components/mapa/motor";
 import { Boton } from "@/components/ui/basicos";
-import { buscarLugares, buscarZona, calleEn, metros, type Lugar } from "@/lib/buscar-lugar";
+import { buscarLugares, buscarZona, direccionEn, type Lugar } from "@/lib/buscar-lugar";
 import { CENTROS, leerUbicacion, type Punto } from "@/lib/ubicacion";
 
 const textoDe = (p: Punto) => `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`;
@@ -22,23 +22,29 @@ export function EntradaMapa({ name, etiqueta, inicial, provincia, municipio, sec
   const centro = useRef<[number, number]>(undefined);
   const turno = useRef(0); // la respuesta de un punto viejo no pisa la del nuevo
 
-  /** Lo que se eligió en la lista: un ajuste corto del pin no le cambia la dirección. */
   const elegido = useRef<Lugar>(null);
 
-  const marcar = (p: Punto, centrar = false) => {
+  const marcar = (p: Punto, { centrar = false, escribiendo = false } = {}) => {
     const t = textoDe(p);
     if (!leerUbicacion(t)) { setAviso("Ese lugar está fuera del país."); return false; }
-    const yo = ++turno.current;
+    const yo = ++turno.current, antes = elegido.current;
     setAviso(""); setPunto(p);
     motor.current?.poner(p, centrar);
-    if (elegido.current && metros(p, elegido.current.punto) < 400) return true;
-    setTexto(t);
+    if (!escribiendo) {
+      setTexto(t);
+      // Arrastrar el pin no le quita el foco al campo que se estaba escribiendo, y ese no se actualizaría.
+      if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+    }
     // Sin la dirección el punto sigue valiendo: solo se quedan los números.
-    calleEn(p, elegido.current?.calle).then((h) => {
-      if (!h || yo !== turno.current) return;
-      const l = h.calle === elegido.current?.calle ? { ...h, numero: elegido.current.numero } : h;
-      setTexto(l.valor); alHallar?.(l);
-    }, () => {});
+    void (async () => {
+      const calle = (await motor.current?.calleEn?.(p).catch(() => null)) ?? null;
+      const l = yo === turno.current ? await direccionEn(p, calle, antes?.calle) : null;
+      if (!l || yo !== turno.current) return;
+      const h = antes?.numero && l.calle === antes.calle ? { ...l, numero: antes.numero } : l;
+      elegido.current = h;
+      if (!escribiendo) setTexto([[h.texto, h.numero].filter(Boolean).join(" "), h.detalle].filter(Boolean).join(", "));
+      alHallar?.(h);
+    })();
     return true;
   };
   const quitar = () => { turno.current++; motor.current?.quitarPin(); setPunto(null); };
@@ -99,7 +105,7 @@ export function EntradaMapa({ name, etiqueta, inicial, provincia, municipio, sec
   const aqui = () => {
     if (!navigator.geolocation) return setAviso("Tu navegador no permite compartir la ubicación.");
     setBuscando(true);
-    navigator.geolocation.getCurrentPosition(({ coords }) => { setBuscando(false); marcar({ lat: coords.latitude, lng: coords.longitude }, true); },
+    navigator.geolocation.getCurrentPosition(({ coords }) => { setBuscando(false); marcar({ lat: coords.latitude, lng: coords.longitude }, { centrar: true }); },
       () => { setBuscando(false); setAviso("No pudimos leer tu ubicación. Toca el lugar en el mapa."); }, { enableHighAccuracy: true, timeout: 15_000 });
   };
   return (
@@ -110,7 +116,7 @@ export function EntradaMapa({ name, etiqueta, inicial, provincia, municipio, sec
         onChange={(e) => {
           const v = e.target.value, p = leerUbicacion(v);
           setAviso(""); setTexto(v);
-          if (p) { turno.current++; elegido.current = null; setPunto(p); motor.current?.poner(p, true); }
+          if (p) { elegido.current = null; marcar(p, { centrar: true, escribiendo: true }); }
           else if (!v.trim()) quitar();
         }} />
       {/* Lo que se envía. Si un error le da el foco, pasa al campo que se ve. */}
