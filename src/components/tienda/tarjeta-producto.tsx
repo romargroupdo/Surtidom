@@ -6,7 +6,7 @@ import { BotonMas } from "@/components/tienda/agregar";
 import { Corazon } from "@/components/tienda/corazon";
 import { cx, Esqueleto, TituloSeccion } from "@/components/ui/basicos";
 import { mayorDesde, misFavoritos, type TarjetaProducto as Datos } from "@/lib/catalogo";
-import { dineroCorto } from "@/lib/formato";
+import { dinero } from "@/lib/formato";
 import { urlArchivo } from "@/lib/sitio";
 
 const MEDIDAS = "(min-width: 1280px) 230px, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw";
@@ -43,7 +43,7 @@ export function TarjetaProducto({ p, grupo, prioridad }: { p: Datos; grupo: stri
           </Link>
         </h3>
         <div className="mt-auto pb-2 pt-1 text-sm">
-          {oferta && <p className="text-gris"><span className="sr-only">Antes </span><s>{dineroCorto(p.detalle)}</s></p>}
+          {oferta && <p className="text-gris"><span className="sr-only">Antes </span><s>{dinero(p.detalle)}</s></p>}
           <Suspense fallback={null}><AlMayor id={p.id} vigente={p.vigente} grupo={grupo} /></Suspense>
         </div>
       </div>
@@ -51,7 +51,7 @@ export function TarjetaProducto({ p, grupo, prioridad }: { p: Datos; grupo: stri
         {/* Con espacio normal: si el precio no cabe junto al botón, el monto baja a otra línea en vez de chocar. */}
         <p className="min-w-0 font-titulo text-[15px] font-bold leading-[1.15]">
           {p.variosPrecios && <span className="sr-only">Desde </span>}
-          {dineroCorto(p.vigente).replace("\u00a0", " ")}
+          {dinero(p.vigente).replace("\u00a0", " ")}
         </p>
         <BotonMas id={p.id} slug={p.slug} nombre={p.nombre} agotado={agotado} />
       </div>
@@ -67,7 +67,7 @@ async function CorazonSesion({ id, nombre }: { id: string; nombre: string }) {
 }
 async function AlMayor({ id, vigente, grupo }: { id: string; vigente: number; grupo: string }) {
   const desde = (await mayorDesde(grupo)).get(id);
-  return desde !== undefined && desde < vigente ? <p className="font-semibold text-exito">Al mayor desde <span className="whitespace-nowrap">{dineroCorto(desde)}</span></p> : null;
+  return desde !== undefined && desde < vigente ? <p className="font-semibold text-exito">Al mayor desde <span className="whitespace-nowrap">{dinero(desde)}</span></p> : null;
 }
 
 const grupoDe = (productos: Datos[]) => productos.map((p) => p.id).join(",");

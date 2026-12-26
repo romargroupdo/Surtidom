@@ -14,7 +14,7 @@ export default async function Importar() {
   await exigirRol("admin");
   const [bodegas, cats] = await Promise.all([almacenes(), (await clienteSesion()).from("categories").select("name").order("sort_order")]);
   const existencias = bodegas.map((b) => `existencia_${aSlug(b.name).replaceAll("-", "_")}`), nombres = leer(cats).map((c) => c.name);
-  const fila = (variante: string, sku: string) => ["EJEMPLO Cable USB-C", nombres[0] ?? "", "", "Texto de ejemplo", "30 días", variante, sku, "", "250.00", "85.00", "", 40, 18, 6, "", 6, "180.00", 24, "150.00", 100, "135.00", "no", ...existencias.map(() => 10)];
+  const fila = (variante: string, sku: string) => ["EJEMPLO Cable USB-C", nombres[0] ?? "", "", "Texto de ejemplo", "30 días", variante, sku, "", "250", "85", "", 40, 18, 6, "", 6, "180", 24, "150", 100, "135", "no", ...existencias.map(() => 10)];
   const plantilla = aCsv([[...COLUMNAS, ...existencias], fila("1 metro", "EJEMPLO-1M"), fila("2 metros", "EJEMPLO-2M")]);
   return (
     <div className="space-y-6">

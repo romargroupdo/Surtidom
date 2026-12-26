@@ -10,7 +10,7 @@ export function precioDesde(costo: string, porcentaje: string, itbis: string): s
   const c = centavos(costo), g = numero(porcentaje), i = numero(itbis);
   if (c === null || g === null || i === null) return "";
   const p = c * (1 + g / 100) * (1 + i / 100);
-  return ((p >= 2000 ? Math.round(p / 100) * 100 : Math.round(p)) / 100).toFixed(2);
+  return ((p >= 2000 ? Math.round(p / 100) * 100 : Math.round(p)) / 100).toFixed(2).replace(/\.00$/, "");
 }
 export function gananciaDe(costo: string, precio: string, itbis: string): { centavos: number; porcentaje: string } | null {
   const c = centavos(costo), p = centavos(precio), i = numero(itbis);

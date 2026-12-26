@@ -9,7 +9,7 @@ import { CancelarPedido, CopiarEnlace, SubirComprobante, VolverAPedir } from "@/
 import { Totales } from "@/components/tienda/totales";
 import { Aviso, EsqueletoPagina, Etiqueta, Tarjeta } from "@/components/ui/basicos";
 import { whatsappTienda } from "@/lib/catalogo";
-import { dineroCorto, ESTADO_PEDIDO, fechaHora, METODO_ENVIO, plazo, telefono } from "@/lib/formato";
+import { dinero, ESTADO_PEDIDO, fechaHora, METODO_ENVIO, plazo, telefono } from "@/lib/formato";
 import { detallePedido, pedidoAutorizado, type DetallePedido } from "@/lib/pedidos";
 import { SITIO } from "@/lib/sitio";
 import { TIPOS_FISCALES, type TipoFiscal } from "@/lib/validacion";
@@ -28,7 +28,7 @@ async function Contenido({ params, searchParams }: Props) {
   const pedido = (await pedidoAutorizado(numero, clave)) ?? notFound();
   const [o, whatsapp] = await Promise.all([detallePedido(pedido.id), whatsappTienda()]);
   const cerrado = o.status === "cancelado" || o.status === "devuelto";
-  const mensaje = `Hola, soy ${o.contact_name}. Hice el pedido ${o.number} por ${dineroCorto(o.total_cents)}.`;
+  const mensaje = `Hola, soy ${o.contact_name}. Hice el pedido ${o.number} por ${dinero(o.total_cents)}.`;
 
   return (
     <div className="space-y-6">
@@ -79,8 +79,8 @@ async function Contenido({ params, searchParams }: Props) {
           <ul className="space-y-3 text-[15px]">
             {o.order_items.map((i) => (
               <li key={i.id} className="flex justify-between gap-4">
-                <span className="min-w-0"><span className="block font-medium">{i.product_name}</span><span className="text-sm text-gris">{i.variant_name !== "Única" && `${i.variant_name}. `}{i.quantity} × {dineroCorto(i.unit_price_cents)}</span></span>
-                <span className="whitespace-nowrap font-semibold">{dineroCorto(i.line_total_cents)}</span>
+                <span className="min-w-0"><span className="block font-medium">{i.product_name}</span><span className="text-sm text-gris">{i.variant_name !== "Única" && `${i.variant_name}. `}{i.quantity} × {dinero(i.unit_price_cents)}</span></span>
+                <span className="whitespace-nowrap font-semibold">{dinero(i.line_total_cents)}</span>
               </li>
             ))}
           </ul>
@@ -102,7 +102,7 @@ function Pago({ o, clave }: { o: DetallePedido; clave?: string }) {
   if (o.pago?.status === "reembolsado") return <Aviso>Registramos la devolución de tu dinero.</Aviso>;
   if (o.status === "entregado" || o.status === "devuelto") return null;
   if (o.pago?.method_code === "contra_entrega") {
-    return <Seccion titulo="Pago al recibir"><p className="text-[15px]">Ten listos <strong>{dineroCorto(o.total_cents)}</strong> al recibir. {o.status === "recibido" && " Te contactaremos para confirmar el pedido."}</p></Seccion>;
+    return <Seccion titulo="Pago al recibir"><p className="text-[15px]">Ten listos <strong>{dinero(o.total_cents)}</strong> al recibir. {o.status === "recibido" && " Te contactaremos para confirmar el pedido."}</p></Seccion>;
   }
   if (!o.recibeComprobante) return null;
   const c = o.comprobante;
@@ -111,7 +111,7 @@ function Pago({ o, clave }: { o: DetallePedido; clave?: string }) {
       {c?.estado === "en_revision" ? (
         <Aviso tipo="exito">Recibimos tu comprobante y lo estamos revisando.</Aviso>
       ) : (
-        <p className="text-[15px]">Transfiere <strong>{dineroCorto(o.total_cents)}</strong> y escribe <strong className="whitespace-nowrap">{o.number}</strong> en el concepto.{o.payment_due_at && <> Apartamos tus artículos hasta esta fecha: <strong>{fechaHora(o.payment_due_at)}</strong></>}</p>
+        <p className="text-[15px]">Transfiere <strong>{dinero(o.total_cents)}</strong> y escribe <strong className="whitespace-nowrap">{o.number}</strong> en el concepto.{o.payment_due_at && <> Apartamos tus artículos hasta esta fecha: <strong>{fechaHora(o.payment_due_at)}</strong></>}</p>
       )}
       {c?.estado === "rechazado" && <Aviso tipo="error">No pudimos validar el comprobante. {c.motivo}</Aviso>}
       {o.cuentas && c?.estado !== "en_revision" && (

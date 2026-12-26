@@ -7,7 +7,7 @@ import { BotonAgregar } from "@/components/tienda/agregar";
 import { Contador } from "@/components/ui/contador";
 import { Aviso, cx, Etiqueta } from "@/components/ui/basicos";
 import type { DatosMayor, Producto } from "@/lib/catalogo";
-import { dineroCorto } from "@/lib/formato";
+import { dinero } from "@/lib/formato";
 import { precioUnitario, siguienteAhorro, type PreciosMayor } from "@/lib/precios";
 import { urlArchivo } from "@/lib/sitio";
 
@@ -106,8 +106,8 @@ function Precio({ variante: v, cantidad, setCantidad, mayor, minimoPedido }: Pro
     <div className="space-y-5">
       <div>
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span data-testid="precio" className="font-titulo text-3xl font-extrabold tracking-tight lg:text-4xl">{dineroCorto(precio)}</span>
-          {precio < v.detalle && <span className="text-gris"><span className="sr-only">Precio al detalle </span><s>{dineroCorto(v.detalle)}</s></span>}
+          <span data-testid="precio" className="font-titulo text-3xl font-extrabold tracking-tight lg:text-4xl">{dinero(precio)}</span>
+          {precio < v.detalle && <span className="text-gris"><span className="sr-only">Precio al detalle </span><s>{dinero(v.detalle)}</s></span>}
           {regla === "oferta" && <Etiqueta tono="amarillo">Oferta</Etiqueta>}
           {regla === "escala" && <Etiqueta tono="exito">Precio al mayor</Etiqueta>}
           {regla === "especial" && <Etiqueta tono="exito">Tu precio especial</Etiqueta>}
@@ -117,14 +117,14 @@ function Precio({ variante: v, cantidad, setCantidad, mayor, minimoPedido }: Pro
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <Contador valor={cantidad} alCambiar={setCantidad} />
-        <p role="status" className="text-[15px]">Total: <strong data-testid="total" className="font-titulo text-lg">{dineroCorto(precio * cantidad)}</strong></p>
+        <p role="status" className="text-[15px]">Total: <strong data-testid="total" className="font-titulo text-lg">{dinero(precio * cantidad)}</strong></p>
       </div>
       <BotonAgregar varianteId={v.id} cantidad={cantidad} agotado={v.existencia === "agotado"} />
 
       {mayor && (
         <div className="space-y-3">
           {ahorro && (
-            <Aviso tipo="exito">Agrega {ahorro.faltan} más y paga <strong>{dineroCorto(ahorro.precio)}</strong> c/u.</Aviso>
+            <Aviso tipo="exito">Agrega {ahorro.faltan} más y paga <strong>{dinero(ahorro.precio)}</strong> c/u.</Aviso>
           )}
           {mayor.escalas.length > 0 && mayor.especial === null && (
             <table className="w-full text-left text-[15px]">
@@ -136,7 +136,7 @@ function Precio({ variante: v, cantidad, setCantidad, mayor, minimoPedido }: Pro
                   return (
                     <tr key={e.desde} aria-current={activa || undefined} className={cx("border-t border-borde", activa && "bg-amarillo font-semibold")}>
                       <td className="px-3 py-3">{e.hasta ? `${e.desde} a ${e.hasta}` : `${e.desde} o más`}</td>
-                      <td className="px-3 py-3 text-right">{dineroCorto(Math.min(e.precio, v.vigente))}</td>
+                      <td className="px-3 py-3 text-right">{dinero(Math.min(e.precio, v.vigente))}</td>
                     </tr>
                   );
                 })}
@@ -146,7 +146,7 @@ function Precio({ variante: v, cantidad, setCantidad, mayor, minimoPedido }: Pro
           <p className="text-sm text-gris">
             {mayor.minimo > 1 && `Mínimo al por mayor: ${mayor.minimo} unidades, combinando opciones. `}
             {mayor.porCaja && `Se vende por caja de ${mayor.porCaja}. `}
-            {!!minimoPedido && `Pedido mínimo al por mayor: ${dineroCorto(minimoPedido)}.`}
+            {!!minimoPedido && `Pedido mínimo al por mayor: ${dinero(minimoPedido)}.`}
           </p>
         </div>
       )}

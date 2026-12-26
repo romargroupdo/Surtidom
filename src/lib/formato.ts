@@ -1,13 +1,10 @@
 const pesos = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** 125000 -> "RD$ 1,250.00", con espacio duro para que no se parta en dos líneas. */
+/** 125000 -> "RD$ 1,250" y 125050 -> "RD$ 1,250.50", con espacio duro para que no se parta en dos líneas. */
 export function dinero(centavos: number): string {
   const signo = centavos < 0 ? "-" : "";
-  return `${signo}RD$\u00a0${pesos.format(Math.abs(centavos) / 100)}`;
+  return `${signo}RD$\u00a0${pesos.format(Math.abs(centavos) / 100).replace(/\.00$/, "")}`;
 }
-
-/** Para la tienda; el panel usa siempre dos decimales: 125000 -> "RD$ 1,250". Si tiene centavos, los muestra. */
-export const dineroCorto = (centavos: number) => dinero(centavos).replace(/\.00$/, "");
 
 /** "8095551234" -> "809-555-1234" */
 export const telefono = (t: string) => t.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1-$2-$3");

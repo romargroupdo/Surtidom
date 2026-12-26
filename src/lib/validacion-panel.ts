@@ -5,7 +5,7 @@ import { telefonoRD } from "@/lib/validacion";
 export const vacio = <T extends z.ZodType>(esquema: T) => z.preprocess((v) => (typeof v === "string" && !v.trim() ? undefined : v), esquema.optional());
 export const texto = (min: number, max: number, mensaje: string) => z.string(mensaje).trim().min(min, mensaje).max(max, `Máximo ${max} caracteres`);
 /** "1,250.50" -> 125050. No acepta más de dos decimales ni formatos dudosos como "1.250,50". */
-export const pesos = (mensaje = "Escribe un monto válido, como 1,250.00") =>
+export const pesos = (mensaje = "Escribe un monto válido, como 1,250") =>
   z.preprocess((v) => (typeof v === "string" ? v.replace(/RD\$|\s/gi, "") : v), z.string(mensaje).regex(/^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/, mensaje)
     .transform((v) => Math.round(Number(v.replaceAll(",", "")) * 100)).refine((n) => n <= 1_000_000_000, "El monto es demasiado alto"));
 export const precio = (mensaje?: string) => pesos(mensaje).refine((n) => n > 0, "El monto debe ser mayor que cero");
@@ -15,7 +15,7 @@ export const casilla = z.preprocess((v) => v === "on" || v === true || v === "tr
 /** La hora de un campo datetime-local es la de Santo Domingo (UTC-4, sin horario de verano). */
 export const fecha = vacio(z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "La fecha no es válida").transform((v) => new Date(`${v}:00-04:00`).toISOString()));
 export const paraCampoFecha = (iso: string | null | undefined) => (iso ? new Date(Date.parse(iso) - 4 * 3_600_000).toISOString().slice(0, 16) : "");
-export const paraCampoPesos = (c: number | null | undefined) => (c == null ? "" : (c / 100).toFixed(2));
+export const paraCampoPesos = (c: number | null | undefined) => (c == null ? "" : (c / 100).toFixed(2).replace(/\.00$/, ""));
 export const aSlug = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100);
 export const enlaceInterno = z.string().trim().regex(/^(\/([^/\\]|$)|https:\/\/)/, "Empieza con / o con https://");
 const id = z.uuid("Vuelve a cargar la página");

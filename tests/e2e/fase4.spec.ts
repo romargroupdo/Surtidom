@@ -144,9 +144,9 @@ test("del pedido a la entrega: almacén, repartidor y cliente en tiempo real", a
 
   // Repartidor: primer intento falla, el segundo entrega con foto y nombre
   await pr.reload();
-  await expect(pr.getByText("1 por entregar. Por cobrar: RD$ 436.00")).toBeVisible();
+  await expect(pr.getByText("1 por entregar. Por cobrar: RD$ 436")).toBeVisible();
   await pr.getByRole("link", { name: new RegExp(o.numero) }).click();
-  await expect(pr.getByText("RD$ 436.00").first()).toBeVisible();
+  await expect(pr.getByText("RD$ 436").first()).toBeVisible();
   await expect(pr.getByRole("link", { name: "Llamar" })).toHaveAttribute("href", `tel:+1${o.phone}`);
   expect(await pr.getByRole("link", { name: "Maps" }).getAttribute("href")).toContain("google.com/maps");
   await sinDesborde(pr);
@@ -164,7 +164,7 @@ test("del pedido a la entrega: almacén, repartidor y cliente en tiempo real", a
   await expect(pr.getByText("Toma la foto de la entrega.")).toBeVisible();
   await pr.getByLabel("Foto de la entrega").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: await jpg() });
   await pr.getByRole("button", { name: "Marcar entregado" }).click();
-  await expect(pr.getByText("Confirma que cobraste RD$ 436.00.")).toBeVisible();
+  await expect(pr.getByText("Confirma que cobraste RD$ 436.")).toBeVisible();
   await pr.getByLabel(/Ya cobré/).check();
   await pr.getByRole("button", { name: "Marcar entregado" }).click();
   await expect(pr.getByText("Entregado. Recibió Pedro Portero.")).toBeVisible({ timeout: 15_000 });
@@ -256,10 +256,10 @@ test("administrador: producto con foto, CSV, inventario, traslado, cupón, negoc
   // Costo y ganancia calculan el precio con ITBIS; si se escribe el precio, sale la ganancia
   await p.getByLabel("Ganancia clientes finales (%)").click();
   await p.getByRole("option", { name: "50%", exact: true }).click();
-  await expect(p.getByLabel("Precio al detalle (RD$)")).toHaveValue("177.00");
-  await expect(p.getByText("Ganas RD$ 50.00 por unidad")).toBeVisible();
+  await expect(p.getByLabel("Precio al detalle (RD$)")).toHaveValue("177");
+  await expect(p.getByText("Ganas RD$ 50 por unidad")).toBeVisible();
   await p.getByLabel("Costo (RD$)").fill("200");
-  await expect(p.getByLabel("Precio al detalle (RD$)")).toHaveValue("354.00");
+  await expect(p.getByLabel("Precio al detalle (RD$)")).toHaveValue("354");
   await p.getByLabel("Precio al detalle (RD$)").fill("250");
   await p.getByLabel("Costo (RD$)").fill("85.50");
   await expect(p.getByLabel("Precio al detalle (RD$)")).toHaveValue("250");
@@ -269,7 +269,7 @@ test("administrador: producto con foto, CSV, inventario, traslado, cupón, negoc
   await p.getByLabel("Ganancia empresas (%)").press("ArrowDown");
   await p.getByLabel("Ganancia empresas (%)").press("Enter");
   await expect(p.getByLabel("Ganancia empresas (%)")).toHaveValue("10");
-  await expect(p.getByLabel("Precio c/u (RD$)")).toHaveValue("111.00");
+  await expect(p.getByLabel("Precio c/u (RD$)")).toHaveValue("111");
   await p.getByLabel("Desde (unidades)").fill("6");
   await p.getByLabel("Precio c/u (RD$)").fill("260");
   await p.getByRole("button", { name: "Crear producto" }).click();
@@ -377,13 +377,13 @@ test("administrador: producto con foto, CSV, inventario, traslado, cupón, negoc
   await p.getByLabel("SKU de la variante").fill(`${marca}-M`);
   await p.getByRole("option", { name: new RegExp(`${marca}-M`) }).click();
   await p.getByLabel("Ganancia (%)").fill("30");
-  await expect(p.getByLabel("Precio especial (RD$)")).toHaveValue("131.00");
+  await expect(p.getByLabel("Precio especial (RD$)")).toHaveValue("131");
   await p.getByLabel("Precio especial (RD$)").fill("300");
   await p.getByRole("button", { name: "Agregar precio especial" }).click();
   await expect(p.getByText("El precio especial debe ser menor que el precio al detalle.")).toBeVisible();
   await p.getByLabel("Precio especial (RD$)").fill("120");
   await p.getByRole("button", { name: "Agregar precio especial" }).click();
-  await expect(p.getByText("RD$ 120.00 (detalle RD$ 275.00)")).toBeVisible();
+  await expect(p.getByText("RD$ 120 (detalle RD$ 275)")).toBeVisible();
   await expect(p.getByLabel("SKU de la variante")).toHaveValue("");
   await sinDesborde(p);
 
@@ -421,7 +421,7 @@ test("administrador: producto con foto, CSV, inventario, traslado, cupón, negoc
 
   await p.goto("/admin/registro?tema=precios");
   await expect(p.getByText("Aida Admin").first()).toBeVisible();
-  await expect(p.getByText("Precio: RD$ 250.00 → RD$ 275.00").first()).toBeVisible();
+  await expect(p.getByText("Precio: RD$ 250 → RD$ 275").first()).toBeVisible();
   expect(errores.slice(antes)).toEqual([]);
 });
 

@@ -3,12 +3,12 @@ import { alCambiarCosto, conGanancia, conPrecio, gananciaDe, precioDesde } from 
 
 describe("ganancia", () => {
   it("calcula el precio con ITBIS y vuelve a la misma ganancia", () => {
-    expect(precioDesde("100", "50", "18")).toBe("177.00");
+    expect(precioDesde("100", "50", "18")).toBe("177");
     expect(gananciaDe("100", "177.00", "18")).toEqual({ centavos: 5000, porcentaje: "50" });
-    expect(precioDesde("RD$ 1,250.00", "20%", "0")).toBe("1500.00");
+    expect(precioDesde("RD$ 1,250.00", "20%", "0")).toBe("1500");
   });
   it("redondea al peso desde RD$ 20 y deja centavos por debajo", () => {
-    expect(precioDesde("85.50", "10", "18")).toBe("111.00");
+    expect(precioDesde("85.50", "10", "18")).toBe("111");
     expect(precioDesde("2", "30", "18")).toBe("3.07");
   });
   it("muestra pérdidas y calla cuando falta un dato", () => {
@@ -20,8 +20,8 @@ describe("ganancia", () => {
     const precio = conPrecio("177", "100", "18");
     expect(alCambiarCosto(precio, "120", "18")).toEqual({ precio: "177", ganancia: "25", manda: "precio" });
     const pct = conGanancia("50", precio, "100", "18");
-    expect(alCambiarCosto(pct, "200", "18").precio).toBe("354.00");
-    expect(alCambiarCosto(alCambiarCosto(pct, "", "18"), "200", "18").precio).toBe("354.00");
-    expect(conGanancia("", pct, "100", "18")).toEqual({ precio: "177.00", ganancia: "", manda: "precio" });
+    expect(alCambiarCosto(pct, "200", "18").precio).toBe("354");
+    expect(alCambiarCosto(alCambiarCosto(pct, "", "18"), "200", "18").precio).toBe("354");
+    expect(conGanancia("", pct, "100", "18")).toEqual({ precio: "177", ganancia: "", manda: "precio" });
   });
 });

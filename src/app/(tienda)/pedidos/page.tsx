@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ChevronRight, Package } from "lucide-react";
 import { BotonEnlace, EsqueletoPagina, EstadoVacio, Etiqueta } from "@/components/ui/basicos";
 import { usuarioActual } from "@/lib/auth";
-import { dineroCorto, ESTADO_PEDIDO, fechaHora } from "@/lib/formato";
+import { dinero, ESTADO_PEDIDO, fechaHora } from "@/lib/formato";
 import { clienteSesion } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Mis pedidos" };
@@ -36,7 +36,7 @@ async function Contenido() {
               <span className="min-w-0 flex-1 space-y-1">
                 <span className="flex flex-wrap items-center gap-2"><strong className="font-titulo text-lg">{o.number}</strong><Etiqueta tono={o.status === "entregado" ? "exito" : o.status === "cancelado" || o.status === "devuelto" ? "neutro" : "amarillo"}>{ESTADO_PEDIDO[o.status]}</Etiqueta></span>
                 <span className="block text-sm text-gris">{fechaHora(o.created_at)}, {n} {n === 1 ? "unidad" : "unidades"}</span>
-                <span className="block font-semibold">{dineroCorto(o.total_cents)}</span>
+                <span className="block font-semibold">{dinero(o.total_cents)}</span>
               </span>
               <ChevronRight aria-hidden className="size-5 shrink-0 text-gris" />
             </Link>

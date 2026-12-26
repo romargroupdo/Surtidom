@@ -53,7 +53,7 @@ export default async function DetallePedido({ params }: Props) {
                 </li>
               ))}
             </ul>
-            <div className="border-t border-borde pt-4"><Totales decimales q={{ subtotal: o.subtotal_cents, descuento: o.discount_cents, envio: o.shipping_cents, recargoPeso: 0, itbis: o.itbis_cents, total: o.total_cents }} /></div>
+            <div className="border-t border-borde pt-4"><Totales q={{ subtotal: o.subtotal_cents, descuento: o.discount_cents, envio: o.shipping_cents, recargoPeso: 0, itbis: o.itbis_cents, total: o.total_cents }} /></div>
             {o.fiscal_requested && <Aviso>Pidió comprobante: {TIPOS_FISCALES[o.fiscal_requested as TipoFiscal]}, {o.fiscal_name}, {o.fiscal_tax_id}. Emítelo en Alanube.</Aviso>}
           </Seccion>
 

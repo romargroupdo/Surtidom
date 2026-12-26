@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { usuarioActual, type Usuario } from "@/lib/auth";
 import { codificarCarrito, decodificarCarrito, MAX_ARTICULOS, sumar, type ItemCarrito } from "@/lib/carrito-cookie";
 import { cobertura, datosMayorDe } from "@/lib/catalogo";
-import { dineroCorto } from "@/lib/formato";
+import { dinero } from "@/lib/formato";
 import { ajustesTienda, tarifaDeCompra, type Tarifa } from "@/lib/juyendo";
 import { armarPaquete, type Bulto } from "@/lib/juyendo-datos";
 import { siguienteAhorro, type Regla } from "@/lib/precios";
@@ -161,7 +161,7 @@ export async function cotizarConEnvio(items: ItemCarrito[], usuarioId: string | 
       error: q.coupon.error && {
         no_existe: "Este cupón no es válido o ya venció.",
         mayor: "Los cupones no aplican a precios al por mayor.",
-        minimo: `Este cupón aplica desde ${dineroCorto(q.coupon.min_cents ?? 0)}.`,
+        minimo: `Este cupón aplica desde ${dinero(q.coupon.min_cents ?? 0)}.`,
         agotado: "Este cupón ya se agotó.",
         usado: "Ya usaste este cupón.",
       }[q.coupon.error],
@@ -169,7 +169,7 @@ export async function cotizarConEnvio(items: ItemCarrito[], usuarioId: string | 
     sinPagoAlRecibir: q.cod_error && {
       inactivo: "No está disponible por ahora.",
       zona: juyendo ? "Juyendo no cobra al entregar." : "No está disponible en tu zona.",
-      monto: `Disponible hasta ${dineroCorto(q.cod_max_cents ?? 0)}.`,
+      monto: `Disponible hasta ${dinero(q.cod_max_cents ?? 0)}.`,
       cuenta: "No está disponible para este pedido.",
     }[q.cod_error],
     faltantes: Object.fromEntries(q.shortages.map((s) => [s.variant_id, s.available])),
