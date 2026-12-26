@@ -22,7 +22,7 @@ export function LineaCarrito({ linea: l }: { linea: Linea }) {
   return (
     <li className={cx("flex gap-3 py-4 transition-opacity", pendiente && "opacity-60")} aria-busy={pendiente}>
       <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-suave">
-        {l.imagen ? <Image src={urlArchivo("productos", l.imagen)} alt="" fill sizes="80px" className="object-contain p-1.5" /> : <ImageOff aria-hidden className="absolute inset-0 m-auto size-6 text-gris" />}
+        {l.imagen ? <Image src={urlArchivo("productos", l.imagen)} alt="" fill sizes="80px" className="object-contain mix-blend-multiply p-1.5" /> : <ImageOff aria-hidden className="absolute inset-0 m-auto size-6 text-gris" />}
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start gap-1">

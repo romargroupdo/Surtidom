@@ -39,7 +39,7 @@ export default async function Producto({ params, searchParams }: PageProps<"/adm
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
               {p.fotos.map((f, i) => (
                 <li key={f.id} className="space-y-2">
-                  <div className="relative aspect-square overflow-hidden rounded-2xl bg-suave"><Image src={urlArchivo("productos", f.storage_path)} alt={f.alt} fill sizes="200px" className="object-contain" /></div>
+                  <div className="relative aspect-square overflow-hidden rounded-2xl bg-suave"><Image src={urlArchivo("productos", f.storage_path)} alt={f.alt} fill sizes="200px" className="object-contain mix-blend-multiply" /></div>
                   {i === 0 ? <Etiqueta>Principal</Etiqueta> : <FormAccion accion={cambiarFoto} boton="Hacer principal" variante="texto" ocultos={{ foto: f.id, hacer: "principal" }} className="[&_button]:px-2 [&_button]:text-[15px]" />}
                   <FormAccion accion={cambiarFoto} boton="Borrar" variante="texto" confirmar="¿Borrar esta foto?" ocultos={{ foto: f.id, hacer: "borrar" }} className="[&_button]:px-2 [&_button]:text-[15px]" />
                 </li>

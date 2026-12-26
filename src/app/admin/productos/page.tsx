@@ -42,7 +42,7 @@ export default async function Productos({ searchParams }: PageProps<"/admin/prod
             return (
               <li key={p.id}>
                 <Link href={`/admin/productos/${p.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-suave">
-                  <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-suave">{foto && <Image src={urlArchivo("productos", foto.storage_path)} alt="" fill sizes="56px" className="object-contain" />}</span>
+                  <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-suave">{foto && <Image src={urlArchivo("productos", foto.storage_path)} alt="" fill sizes="56px" className="object-contain mix-blend-multiply" />}</span>
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="block font-medium">{p.name}</span>
                     <span className="block text-sm text-gris">{p.categories?.name}. {p.product_variants.length} {p.product_variants.length === 1 ? "variante" : "variantes"}. {precios.length > 0 && `${Math.max(...precios) > min ? "Desde " : ""}${dinero(min)}`}</span>

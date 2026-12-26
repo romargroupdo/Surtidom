@@ -15,6 +15,7 @@ export function TarjetaProducto({ p, grupo, prioridad }: { p: Datos; grupo: stri
   const oferta = p.vigente < p.detalle;
   const agotado = p.existencia === "agotado";
   const etiqueta = agotado ? "Agotado" : oferta ? `-${Math.round((1 - p.vigente / p.detalle) * 100)}%` : p.nuevo ? "Nuevo" : null;
+  const [moneda, monto] = dinero(p.vigente).split("\u00a0");
   return (
     <article className="group relative flex h-full flex-col rounded-tarjeta border border-borde bg-white p-1.5">
       <div className="relative aspect-square overflow-hidden rounded-[18px] bg-suave">
@@ -25,7 +26,7 @@ export function TarjetaProducto({ p, grupo, prioridad }: { p: Datos; grupo: stri
             fill
             sizes={MEDIDAS}
             loading={prioridad ? "eager" : "lazy"}
-            className={cx("object-contain p-3 transition-transform duration-200 group-hover:scale-[1.03]", agotado && "opacity-50")}
+            className={cx("object-contain p-3 mix-blend-multiply transition-transform duration-200 group-hover:scale-[1.03]", agotado && "opacity-50")}
           />
         ) : (
           <ImageOff aria-hidden className="absolute inset-0 m-auto size-8 text-gris" />
@@ -47,12 +48,15 @@ export function TarjetaProducto({ p, grupo, prioridad }: { p: Datos; grupo: stri
           <Suspense fallback={null}><AlMayor id={p.id} vigente={p.vigente} grupo={grupo} /></Suspense>
         </div>
       </div>
-      <div className="flex items-center justify-between rounded-full bg-suave pl-3">
-        <p className="whitespace-nowrap font-titulo text-[15px] font-bold">
+      <div className="@container">
+      <div className="flex items-center justify-between gap-1.5 rounded-full bg-suave pl-4 @[11rem]:pl-3">
+        {/* En tarjetas estrechas "RD$" va arriba del monto: en una sola línea choca con el botón. */}
+        <p className="whitespace-nowrap font-titulo text-[15px] font-bold leading-[1.15] @[11rem]:leading-normal">
           {p.variosPrecios && <span className="sr-only">Desde </span>}
-          {dinero(p.vigente)}
+          {moneda}<br className="@[11rem]:hidden" /><span className="hidden @[11rem]:inline">{"\u00a0"}</span>{monto}
         </p>
         <BotonMas id={p.id} slug={p.slug} nombre={p.nombre} agotado={agotado} />
+      </div>
       </div>
       <div className="absolute right-1.5 top-1.5">
         <Suspense fallback={<Corazon id={p.id} nombre={p.nombre} activo={false} />}><CorazonSesion id={p.id} nombre={p.nombre} /></Suspense>

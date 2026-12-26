@@ -20,8 +20,8 @@ export function BarraInferiorActiva({ contador }: { contador: ReactNode }) {
 }
 export function BarraInferior({ ruta = "", contador }: { ruta?: string; contador?: ReactNode }) {
   return (
-    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl border-t border-borde bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <ul className="mx-auto flex max-w-xl px-1">
+    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl border-t border-borde bg-white pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:hidden">
+      <ul className="mx-auto flex max-w-xl px-3">
         {ENLACES.map(({ href, texto, icono: Icono }) => {
           const esActivo = activo(ruta, href);
           return (

@@ -37,7 +37,7 @@ export function FichaProducto({ producto: p, mayor, acciones, children }: { prod
       <div className="min-w-0 space-y-3">
         <div className="relative aspect-square overflow-hidden rounded-banner bg-suave">
           {imagen ? (
-            <Image key={imagen.id} src={urlArchivo("productos", imagen.ruta)} alt={imagen.alt} fill sizes="(min-width: 1024px) 560px, 100vw" preload={foto === 0} loading={foto === 0 ? undefined : "eager"} className="object-contain p-6" />
+            <Image key={imagen.id} src={urlArchivo("productos", imagen.ruta)} alt={imagen.alt} fill sizes="(min-width: 1024px) 560px, 100vw" preload={foto === 0} loading={foto === 0 ? undefined : "eager"} className="object-contain mix-blend-multiply p-6" />
           ) : (
             <ImageOff aria-hidden className="absolute inset-0 m-auto size-10 text-gris" />
           )}
@@ -48,7 +48,7 @@ export function FichaProducto({ producto: p, mayor, acciones, children }: { prod
             {p.imagenes.map((x, i) => (
               <li key={x.id}>
                 <button type="button" onClick={() => setFoto(i)} aria-label={`Ver imagen ${i + 1} de ${p.imagenes.length}`} aria-current={i === foto} className={cx("relative block size-18 overflow-hidden rounded-2xl border-2 bg-suave", i === foto ? "border-tinta" : "border-transparent")}>
-                  <Image src={urlArchivo("productos", x.ruta)} alt="" fill sizes="72px" className="object-contain p-1" />
+                  <Image src={urlArchivo("productos", x.ruta)} alt="" fill sizes="72px" className="object-contain mix-blend-multiply p-1" />
                 </button>
               </li>
             ))}

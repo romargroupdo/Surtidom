@@ -74,7 +74,7 @@ export function AvisoAgregado() {
     };
   }, []);
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 lg:hidden">
+    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+max(0.875rem,env(safe-area-inset-bottom)))] z-40 lg:hidden">
       {visible > 0 && (
         <p className="sobre-negro pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-full bg-tinta py-1.5 pl-5 pr-2 text-[15px] text-white">
           <CheckCircle2 aria-hidden className="size-5 shrink-0 text-amarillo" />

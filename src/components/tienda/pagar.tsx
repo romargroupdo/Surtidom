@@ -301,7 +301,7 @@ export function Pagar(p: Props) {
             const x = q?.lineas[l.id];
             return (
               <li key={l.id} className="flex items-center gap-3 text-[15px]">
-                <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-suave">{l.imagen && <Image src={urlArchivo("productos", l.imagen)} alt="" fill sizes="56px" className="object-contain p-1" />}</div>
+                <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-suave">{l.imagen && <Image src={urlArchivo("productos", l.imagen)} alt="" fill sizes="56px" className="object-contain mix-blend-multiply p-1" />}</div>
                 <div className="min-w-0 flex-1"><p className="line-clamp-2 font-medium leading-snug">{l.nombre}</p><p className="text-sm text-gris">{l.variante !== "Única" && `${l.variante}. `}{l.cantidad} × {dinero(x?.precio ?? l.precio)}</p></div>
                 <p className="font-semibold">{dinero(x?.total ?? l.total)}</p>
               </li>
