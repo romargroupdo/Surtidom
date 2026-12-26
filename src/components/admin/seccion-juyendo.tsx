@@ -45,7 +45,7 @@ export async function SeccionJuyendo({ o, aviso }: { o: PedidoPanel; aviso: Para
         : !leer(recogida).length ? <p className="text-[15px]">Falta decir dónde recoge el mensajero en {o.warehouses?.name}. <Link href="/admin/configuracion/juyendo" className="inline-flex min-h-11 items-center underline underline-offset-4">Poner punto de recogida</Link></p>
         : <>
             <BotonAviso pedido={o.id} plantilla="datos" datos={aviso} />
-            <EnviarJuyendo pedido={o.id} documento={cedula} ubicacion={o.latitude != null && o.longitude != null ? `${o.latitude}, ${o.longitude}` : ""} peso={gramos ? String(gramos / 1000) : ""} declarado={o.subtotal_cents - o.discount_cents} pruebas={enPruebas()} />
+            <EnviarJuyendo pedido={o.id} documento={cedula} ubicacion={o.latitude != null && o.longitude != null ? `${o.latitude}, ${o.longitude}` : ""} provincia={o.provinces?.name} peso={gramos ? String(gramos / 1000) : ""} declarado={o.subtotal_cents - o.discount_cents} pruebas={enPruebas()} />
           </>}
     </Seccion>
   );

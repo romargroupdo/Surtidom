@@ -91,7 +91,7 @@ export async function equipoDe(...roles: Rol[]) {
   return [...(await nombres(filas.map((f) => f.user_id)))].map(([id, nombre]) => ({ id, nombre }));
 }
 export const almacenes = async () =>
-  leer(await clienteSecreto().from("warehouses").select("id, name, is_primary").eq("is_active", true).order("is_primary", { ascending: false }).order("name"));
+  leer(await clienteSecreto().from("warehouses").select("id, name, is_primary, provinces(name)").eq("is_active", true).order("is_primary", { ascending: false }).order("name"));
 
 export const PAGINA = 30;
 /** Número de página de la dirección, desde 1. */

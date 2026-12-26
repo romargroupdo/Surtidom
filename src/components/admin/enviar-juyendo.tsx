@@ -5,6 +5,7 @@ import { LoaderCircle } from "lucide-react";
 import { cancelarJuyendo, costoCancelar, cotizarJuyendo, crearEnvioJuyendo, type Costo } from "@/acciones/panel/juyendo";
 import { Entrada } from "@/components/admin/campos";
 import { EntradaLista } from "@/components/admin/entrada-lista";
+import { EntradaMapa } from "@/components/admin/entrada-mapa";
 import { Aviso, Boton } from "@/components/ui/basicos";
 import { BotonEnviar } from "@/components/ui/enviar";
 import type { Resultado } from "@/lib/admin";
@@ -13,7 +14,7 @@ import { MOTIVOS_CANCELAR } from "@/lib/opciones";
 
 const SIN_RED = { mensaje: "No hubo conexión. Prueba otra vez." };
 /** Primero muestra el costo; crear el envío, que descuenta saldo, es un segundo paso aparte. */
-export function EnviarJuyendo({ pedido, documento, ubicacion, peso, declarado, pruebas }: { pedido: string; documento: string; ubicacion: string; peso: string; declarado: number; pruebas: boolean }) {
+export function EnviarJuyendo({ pedido, documento, ubicacion, provincia, peso, declarado, pruebas }: { pedido: string; documento: string; ubicacion: string; provincia?: string; peso: string; declarado: number; pruebas: boolean }) {
   const [estado, setEstado] = useState<Costo>({});
   const [pendiente, iniciar] = useTransition();
   const form = useRef<HTMLFormElement>(null);
@@ -27,7 +28,7 @@ export function EnviarJuyendo({ pedido, documento, ubicacion, peso, declarado, p
     <form ref={form} noValidate className="space-y-4" onChange={() => setEstado({})} onSubmit={(e) => { e.preventDefault(); hacer(costo ? crearEnvioJuyendo : cotizarJuyendo); }}>
       <input type="hidden" name="pedido" value={pedido} />
       <Entrada name="documento" etiqueta="Cédula o pasaporte de quien recibe" defaultValue={documento} maxLength={25} autoComplete="off" ayuda="Juyendo la exige. No la guardamos aquí." />
-      <Entrada name="ubicacion" etiqueta="Ubicación de la entrega" defaultValue={ubicacion} maxLength={2000} autoComplete="off" ayuda="Dos números, como 19.2221, -70.5296, o un enlace largo de Google Maps." />
+      <EntradaMapa name="ubicacion" etiqueta="Ubicación de la entrega" inicial={ubicacion} provincia={provincia} />
       <div className="grid grid-cols-2 gap-3">
         <Entrada name="peso" etiqueta="Peso (kg)" inputMode="decimal" defaultValue={peso} /><Entrada name="largo" etiqueta="Largo (cm)" inputMode="decimal" />
         <Entrada name="ancho" etiqueta="Ancho (cm)" inputMode="decimal" /><Entrada name="alto" etiqueta="Alto (cm)" inputMode="decimal" />

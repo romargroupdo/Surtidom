@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { leerUbicacion } from "@/lib/ubicacion";
 import { telefonoRD } from "@/lib/validacion";
 import { texto } from "@/lib/validacion-panel";
 
@@ -27,19 +28,6 @@ export const soloNecesario = (e: EnvioJuyendo) => ({
 /** Motivo del estado actual, si el historial lo trae. */
 export const motivoDe = (e: EnvioJuyendo) => e.historial?.findLast((h) => h.estado === e.estado?.codigo)?.motivo ?? undefined;
 
-const dentro = (lat: number, lng: number) => lat >= 17 && lat <= 20.5 && lng >= -72.5 && lng <= -68;
-/** Coordenadas sueltas ("19.22, -70.52") o un enlace largo de Google Maps. */
-export function leerUbicacion(v: string): { lat: number; lng: number } | null {
-  let t = v.trim();
-  try { t = decodeURIComponent(t); } catch { /* se usa tal cual */ }
-  const n = String.raw`(-?\d{1,2}(?:\.\d+)?)`;
-  // En un enlace, !3d!4d es el lugar marcado; @ es solo el centro de la pantalla.
-  for (const p of [`!3d${n}!4d${n}`, String.raw`[?&](?:q|query|destination|ll)=(?:loc:)?${n},\s*\+?${n}`, `@${n},${n}`, String.raw`^\(?${n}\s*,\s*${n}\)?$`]) {
-    const m = new RegExp(p).exec(t);
-    if (m && dentro(Number(m[1]), Number(m[2]))) return { lat: Number(m[1]), lng: Number(m[2]) };
-  }
-  return null;
-}
 export const ubicacion = z.string("Escribe la ubicación").transform((v, c) => {
   const u = leerUbicacion(v);
   if (u) return u;

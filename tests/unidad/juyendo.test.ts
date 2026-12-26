@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { articulosDe, camposDocumento, documento, esquemaEnvio, esquemaPaquete, firmaValida, leerUbicacion, motivoDe, soloNecesario } from "@/lib/juyendo-datos";
+import { articulosDe, camposDocumento, documento, esquemaEnvio, esquemaPaquete, firmaValida, motivoDe, soloNecesario } from "@/lib/juyendo-datos";
+import { CENTROS, leerUbicacion } from "@/lib/ubicacion";
 
 describe("firma de los avisos", () => {
   const secreto = "whsec_prueba", cuerpo = '{"id":"evt_1","n":"ñ"}', ahora = 1_790_772_003_000, t = ahora / 1000;
@@ -20,6 +21,10 @@ describe("ubicación", () => {
   it("rechaza otro país, enlaces cortos y texto", () => {
     for (const v of ["40.71, -74.00", "https://maps.app.goo.gl/abc", "La Vega", "", "%E0%A4%A"]) expect(leerUbicacion(v)).toBeNull();
   });
+});
+it("el mapa abre dentro del país en las 32 provincias", () => {
+  expect(Object.keys(CENTROS)).toHaveLength(32);
+  for (const [p, c] of Object.entries(CENTROS)) expect(leerUbicacion(c.join(", ")), p).not.toBeNull();
 });
 describe("datos del envío", () => {
   it("distingue cédula de pasaporte", () => {

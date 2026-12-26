@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { guardarRecogida } from "@/acciones/panel/juyendo";
-import { Encabezado, Entrada, Seccion } from "@/components/admin/campos";
+import { Encabezado, Seccion } from "@/components/admin/campos";
+import { CamposRecogida } from "@/components/admin/campos-recogida";
 import { FormAccion } from "@/components/admin/formulario";
 import { Aviso, Etiqueta } from "@/components/ui/basicos";
 import { almacenes, leer } from "@/lib/admin";
 import { exigirRol } from "@/lib/auth";
-import { dinero } from "@/lib/formato";
+import { dinero, telefono } from "@/lib/formato";
 import { enPruebas, saldoJuyendo, secretoJuyendo, tokenJuyendo } from "@/lib/juyendo";
 import { SITIO } from "@/lib/sitio";
-import { clienteSesion } from "@/lib/supabase/server";
+import { clienteSecreto, clienteSesion } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Juyendo" };
 export const instant = false;
@@ -16,8 +17,12 @@ export const instant = false;
 export default async function Juyendo() {
   await exigirRol("admin");
   const conectado = tokenJuyendo() !== null, avisos = secretoJuyendo() !== null;
-  const [saldo, bodegas, puntos] = await Promise.all([conectado ? saldoJuyendo() : null, almacenes(), (await clienteSesion()).from("juyendo_pickups").select("*")]);
+  const db = await clienteSesion();
+  const [saldo, bodegas, puntos, admins] = await Promise.all([conectado ? saldoJuyendo() : null, almacenes(), db.from("juyendo_pickups").select("*"),
+    db.from("staff_members").select("user_id").eq("role", "admin").eq("is_active", true)]);
   const por = new Map(leer(puntos).map((p) => [p.warehouse_id, p]));
+  const perfiles = leer(await clienteSecreto().from("profiles").select("full_name, phone").in("id", leer(admins).map((a) => a.user_id)).order("full_name"));
+  const personas = [...new Map(perfiles.filter((x) => x.full_name.trim().length > 1).map((x) => [x.full_name, { valor: x.full_name, detalle: x.phone ? telefono(x.phone) : undefined, telefono: x.phone ?? "" }])).values()];
   return (
     <div className="max-w-3xl space-y-6">
       <Encabezado volver={{ href: "/admin/configuracion", texto: "Configuración" }} titulo="Juyendo" />
@@ -37,13 +42,9 @@ export default async function Juyendo() {
         return (
           <Seccion key={b.id} titulo={`Punto de recogida: ${b.name}`}>
             <FormAccion accion={guardarRecogida} boton="Guardar" variante="borde" ocultos={{ almacen: b.id }}>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Entrada name="nombre" etiqueta="Quién entrega el paquete" maxLength={120} defaultValue={p?.sender_name} /><Entrada name="telefono" etiqueta="Teléfono" type="tel" inputMode="tel" defaultValue={p?.sender_phone} />
-                <Entrada name="documento" etiqueta="Su cédula o pasaporte" maxLength={25} autoComplete="off" defaultValue={p?.sender_document} />
-                <Entrada name="ubicacion" etiqueta="Ubicación" maxLength={2000} autoComplete="off" defaultValue={p ? `${p.latitude}, ${p.longitude}` : ""} ayuda="Como 19.2221, -70.5296, o un enlace largo de Google Maps." />
-              </div>
-              <Entrada name="direccion" etiqueta="Dirección" maxLength={255} defaultValue={p?.address} />
-              <Entrada name="indicaciones" etiqueta="Indicaciones para el mensajero (opcional)" maxLength={255} defaultValue={p?.instructions} />
+              <CamposRecogida personas={personas} provincia={b.provinces?.name} punto={{
+                nombre: p?.sender_name ?? "", telefono: p?.sender_phone ?? "", documento: p?.sender_document ?? "", ubicacion: p ? `${p.latitude}, ${p.longitude}` : "", direccion: p?.address ?? "", indicaciones: p?.instructions ?? "",
+              }} />
             </FormAccion>
           </Seccion>
         );

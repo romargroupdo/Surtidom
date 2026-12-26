@@ -77,7 +77,7 @@ const avisar = (page: Page, tipo: string, datos: object, secreto = "whsec_e2e") 
 const mover = async (page: Page, codigo: string, estado: string) => (await (await page.request.post(`${API}/shipments/${codigo}/simulate`, { headers: TOKEN, data: { estado } })).json() as { datos: object }).datos;
 async function llenar(page: Page, cedula: string) {
   await page.getByLabel("Cédula o pasaporte de quien recibe").fill(cedula);
-  await page.getByLabel("Ubicación de la entrega").fill("https://www.google.com/maps?q=19.2221,-70.5296");
+  await page.getByLabel("Ubicación de la entrega", { exact: true }).fill("https://www.google.com/maps?q=19.2221,-70.5296");
   for (const [k, v] of [["Peso (kg)", "1.5"], ["Largo (cm)", "30"], ["Ancho (cm)", "20"], ["Alto (cm)", "10"]]) await page.getByLabel(k).fill(v);
 }
 
@@ -90,17 +90,39 @@ test("Juyendo: punto de recogida, costo, envío, etiqueta, avisos, cancelación 
   const previo = (await servidor.from("juyendo_pickups").select("*").eq("warehouse_id", a.warehouse_id).maybeSingle()).data;
   await servidor.from("juyendo_pickups").delete().eq("warehouse_id", a.warehouse_id);
   try {
-    await entrar(page, await equipo("admin"), "/admin");
+    if (!process.env.CAPTURAS) await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg'/>" }));
+    const correo = await equipo("admin"), nombreAdmin = `Admin ${randomUUID().slice(0, 8)}`;
+    ok(await servidor.from("profiles").update({ full_name: nombreAdmin, phone: "8095550000" }).eq("id", personas.at(-1)!).select("id"));
+    await entrar(page, correo, "/admin");
     await page.goto(`/admin/pedidos/${a.number}`);
     await page.getByRole("link", { name: "Poner punto de recogida" }).click();
     await expect(page.getByText("RD$\u00a01,500.50")).toBeVisible();
     await expect(page.getByText("http://localhost:3000/api/juyendo")).toBeVisible();
     const punto = page.locator("section").filter({ hasText: `Punto de recogida: ${almacen}` });
-    for (const [k, v] of [["Quién entrega el paquete", "Prueba"], ["Teléfono", "809-555-0000"], ["Su cédula o pasaporte", "402-1234567-8"], ["Ubicación", "19.22, -70.53"], ["Dirección", "Calle de prueba 1"]]) await punto.getByLabel(k, { exact: true }).fill(v);
+    // Elegir un administrador trae su teléfono; tocar el mapa pone el pin.
+    await punto.getByLabel("Quién entrega el paquete").click();
+    await punto.getByRole("option", { name: nombreAdmin }).click();
+    await expect(punto.getByLabel("Teléfono", { exact: true })).toHaveValue("8095550000");
+    const mapa = punto.getByRole("group", { name: "Mapa: Ubicación" }), donde = punto.getByLabel("Ubicación", { exact: true });
+    await expect(mapa.getByRole("button", { name: "Acercar" })).toBeVisible();
+    expect((await mapa.getByRole("button", { name: "Acercar" }).boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    await mapa.click({ position: { x: 150, y: 120 } });
+    await expect(donde).toHaveValue(/^18\.\d{6}, -69\.\d{6}$/);
+    await expect(mapa.locator(".leaflet-marker-icon")).toHaveCount(1);
+    const primero = await donde.inputValue(), caja = (await mapa.locator(".leaflet-marker-icon").boundingBox())!;
+    await page.mouse.move(caja.x + 22, caja.y + 20); await page.mouse.down(); await page.mouse.move(caja.x + 70, caja.y + 50, { steps: 6 }); await page.mouse.up();
+    await expect(donde).not.toHaveValue(primero);
+    for (const [k, v] of [["Su cédula o pasaporte", "402-1234567-8"], ["Dirección", "Calle de prueba 1"]]) await punto.getByLabel(k, { exact: true }).fill(v);
     await punto.getByRole("button", { name: "Guardar" }).click();
     await expect(punto.getByText("Punto de recogida guardado.")).toBeVisible();
 
-    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/juy3.png`, fullPage: true });
+    if (process.env.CAPTURAS) {
+      await page.waitForTimeout(2000);
+      await punto.screenshot({ path: `${process.env.CAPTURAS}/juy3.png` });
+      await page.setViewportSize({ width: 1280, height: 900 }); await page.reload(); await page.waitForTimeout(3000);
+      await punto.screenshot({ path: `${process.env.CAPTURAS}/juy4.png` });
+      await page.setViewportSize({ width: 360, height: 740 });
+    }
 
     // Crear: error de cédula, corrección, costo y envío.
     await page.goto(`/admin/pedidos/${a.number}`);
@@ -109,7 +131,7 @@ test("Juyendo: punto de recogida, costo, envío, etiqueta, avisos, cancelación 
     await llenar(page, "000-0000000-0");
     await page.getByRole("button", { name: "Calcular costo" }).click();
     await expect(page.getByText("RD$\u00a0297.78")).toBeVisible();
-    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/juy1.png`, fullPage: true });
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/juy1.png`, fullPage: true, timeout: 20_000 });
     await page.getByRole("button", { name: "Crear envío de prueba" }).click();
     await expect(page.getByText("Juyendo pide corregir: La cédula no es válida.")).toBeVisible();
     await page.getByLabel("Cédula o pasaporte de quien recibe").fill("402-1234567-8");
