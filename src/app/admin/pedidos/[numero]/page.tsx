@@ -7,6 +7,7 @@ import { Casilla, Encabezado, Entrada, Seccion, Selector } from "@/components/ad
 import { EntradaLista } from "@/components/admin/entrada-lista";
 import { ESTADO_DEVOLUCION, ESTADO_PAGO, ESTADO_TRASLADO, EstadoPedido, METODO_PAGO } from "@/components/admin/estado";
 import { FormAccion } from "@/components/admin/formulario";
+import { SeccionJuyendo } from "@/components/admin/seccion-juyendo";
 import { Totales } from "@/components/tienda/totales";
 import { Aviso, BotonEnlace, Etiqueta } from "@/components/ui/basicos";
 import { EMPRESAS_ENVIO, MOTIVOS_CANCELAR, MOTIVOS_DEVOLUCION, MOTIVOS_DEVUELTO, MOTIVOS_FALLO } from "@/lib/opciones";
@@ -31,6 +32,7 @@ export default async function DetallePedido({ params }: Props) {
   const sinDespachar = ["pago_pendiente", "recibido", "confirmado", "preparando"].includes(o.status);
   const id = { pedido: o.id };
   const aviso = { numero: o.number, nombre: o.contact_name, telefono: o.contact_phone, total: dinero(o.total_cents) };
+  const conJuyendo = o.juyendo !== null && ["creando", "pendiente", "confirmado"].includes(o.juyendo.state);
   const mapa = enlaceMapa(o, o.municipalities?.name);
   return (
     <div className="space-y-6">
@@ -148,14 +150,15 @@ export default async function DetallePedido({ params }: Props) {
             ) : o.courier_id && <p className="text-[15px]">Repartidor: {o.personas.get(o.courier_id)}</p>}
           </Seccion>
 
-          <Seccion titulo="Envío y guía">
+          <SeccionJuyendo o={o} aviso={aviso} />
+          {!conJuyendo && <Seccion titulo="Envío y guía">
             <FormAccion accion={guardarEnvio} boton="Guardar envío" variante="borde" ocultos={id}>
               <EntradaLista opciones={EMPRESAS_ENVIO} name="empresa" etiqueta="Empresa de envío" defaultValue={o.envio?.carrier_name ?? ""} maxLength={80} />
               <Entrada name="numero" etiqueta="Número de guía" defaultValue={o.envio?.tracking_number ?? ""} maxLength={80} />
               <Entrada name="enlace" etiqueta="Enlace de rastreo" type="url" placeholder="https://" defaultValue={o.envio?.tracking_url ?? ""} />
               {o.admin && <Entrada name="costo" etiqueta="Lo que pagas tú por el envío (RD$)" inputMode="decimal" defaultValue={o.cuentas?.envioAnotado ? paraCampoPesos(o.cuentas.envio) : ""} />}
             </FormAccion>
-          </Seccion>
+          </Seccion>}
           {(o.envio?.received_by || o.envio?.failure_reason) && (
             <Seccion titulo="Constancia de entrega">
               {o.envio.received_by && <p className="text-[15px]">Recibió: <strong>{o.envio.received_by}</strong></p>}

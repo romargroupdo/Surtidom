@@ -34,6 +34,11 @@ const MENSAJES: Record<string, string> = {
   devolucion_cerrada: "Esa devolución ya se revisó.",
   articulo_borrado: "Ese producto ya no existe; regístralo como entrada.",
   pieza_no_encontrada: "No hay ningún producto simple con ese SKU.",
+  juyendo_ya_enviado: "Este pedido ya tiene un envío en Juyendo.",
+  juyendo_estado: "Confirma el pedido antes de enviarlo con Juyendo.",
+  juyendo_traslado: "Falta recibir el traslado antes de enviarlo.",
+  juyendo_no_cobra: "Juyendo no cobra al entregar. Usa tu repartidor para los pedidos de pago al recibir.",
+  juyendo_cancela_primero: "Este pedido tiene un envío en Juyendo. Cancélalo primero en «Envío con Juyendo».",
   variante_ajena: "Una variante es de otro producto. Vuelve a cargar la página.",
 };
 export function mensajeDe(e: ErrorDb): string {

@@ -9,5 +9,8 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: "http://localhost:3100", channel: "msedge", locale: "es-DO", trace: "retain-on-failure" },
   projects: [{ name: "celular", use: { viewport: { width: 360, height: 740 }, hasTouch: true } }],
-  webServer: { command: "npm run start -- -p 3100", url: "http://localhost:3100", reuseExistingServer: false, timeout: 60_000 },
+  webServer: [
+    { command: "node tests/e2e/juyendo-falso.mjs", url: "http://127.0.0.1:3199/salud", reuseExistingServer: false, timeout: 20_000 },
+    { command: "npm run start -- -p 3100", url: "http://localhost:3100", reuseExistingServer: false, timeout: 60_000, env: { JUYENDO_TOKEN: "jy_test_e2e", JUYENDO_WEBHOOK_SECRET: "whsec_e2e", JUYENDO_URL_PRUEBAS: "http://127.0.0.1:3199" } },
+  ],
 });

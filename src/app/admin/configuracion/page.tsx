@@ -41,6 +41,7 @@ export default async function Configuracion() {
       {uno("minimo_mayor_centavos", "Pedido mínimo al por mayor", <EntradaLista opciones={MONTOS(1000, 2000, 3000, 5000, 10000)} name="valor" etiqueta="Monto (RD$)" inputMode="decimal" defaultValue={paraCampoPesos(Number(valor("minimo_mayor_centavos")))} ayuda="Por debajo, el negocio paga al detalle." />)}
       {uno("existencia_baja", "Aviso de pocas unidades", <EntradaLista opciones={MINIMOS} name="valor" etiqueta="Mostrar «Quedan pocas» desde" inputMode="numeric" defaultValue={String(valor("existencia_baja"))} />)}
       {uno("envio_itbis", "ITBIS del envío", <Casilla name="valor" etiqueta="El precio del envío incluye ITBIS. Confírmalo con tu contador." defaultChecked={valor("envio_itbis") === true} />)}
+      <Seccion titulo="Mensajería"><Lista><li><Link href="/admin/configuracion/juyendo" className="flex min-h-14 items-center justify-between gap-3 px-4 hover:bg-suave">Juyendo: conexión y puntos de recogida</Link></li></Lista></Seccion>
       <Seccion titulo="Textos de ayuda"><Lista>{leer(h).map((p) => <li key={p.slug}><Link href={`/admin/configuracion/ayuda/${p.slug}`} className="flex min-h-14 items-center justify-between gap-3 px-4 hover:bg-suave">{p.title}{p.is_draft && <Etiqueta>BORRADOR</Etiqueta>}</Link></li>)}</Lista></Seccion>
     </div>
   );

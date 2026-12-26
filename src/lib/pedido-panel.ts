@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { leer, nombres } from "@/lib/admin";
 import { exigirRol } from "@/lib/auth";
 import { enlaceTemporal } from "@/lib/archivos";
+import { envioJuyendoDe } from "@/lib/juyendo";
 import { clienteSecreto, clienteSesion } from "@/lib/supabase/server";
 
 /** Pedido completo para el equipo. Costos y ganancia solo se consultan si es administrador (RLS lo repite). */
@@ -21,7 +22,7 @@ export async function pedidoPanel(numero: string) {
   const admin = u.rol === "admin";
   const secreto = clienteSecreto();
   const envio = o.shipments;
-  const [pago, avisos, traslado, personas, foto, dinero, perfil] = await Promise.all([
+  const [pago, avisos, traslado, personas, foto, dinero, perfil, juyendo] = await Promise.all([
     // El encargado necesita saber cuánto cobrar; no ve comprobantes ni quién aprobó.
     secreto.from("payments").select("id, method_code, status, amount_cents").eq("order_id", o.id).order("created_at", { ascending: false }).limit(1).single(),
     secreto.from("notifications").select("template, created_at").eq("order_id", o.id).order("created_at"),
@@ -30,10 +31,11 @@ export async function pedidoPanel(numero: string) {
     enlaceTemporal("entregas", envio?.proof_path),
     admin ? costosDe(db, o.order_items.map((i) => i.id), envio?.id) : null,
     admin ? bloqueado(o.user_id, o.contact_phone) : null,
+    envioJuyendoDe(o.id),
   ]);
   const comision = admin && pago.data ? leerUno(await db.from("payment_fees").select("fee_cents").eq("payment_id", pago.data.id).maybeSingle())?.fee_cents ?? null : null;
   return {
-    ...o, admin, envio, pago: leer(pago), avisos: leer(avisos), traslados: leer(traslado), personas, foto, alRecibirBloqueado: perfil,
+    ...o, admin, envio, juyendo, pago: leer(pago), avisos: leer(avisos), traslados: leer(traslado), personas, foto, alRecibirBloqueado: perfil,
     order_status_history: o.order_status_history.toSorted((a, b) => a.id - b.id),
     cuentas: dinero && { ...dinero, comision, ganancia: o.total_cents - o.itbis_cents - dinero.costo - dinero.envio - (comision ?? 0) },
     porCobrar: pago.data?.method_code === "contra_entrega" && pago.data.status === "pendiente" ? o.total_cents : 0,

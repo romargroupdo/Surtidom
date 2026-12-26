@@ -105,7 +105,7 @@ const filas = async (consulta: PromiseLike<{ data: unknown[] | null; error: { co
 describe("estructura", () => {
   it("todas las tablas públicas tienen RLS", async () => {
     const r = await pg.query("select count(*)::int total, count(*) filter (where not c.relrowsecurity)::int sin_rls from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r','p')");
-    expect(r.rows[0]).toEqual({ total: 48, sin_rls: 0 });
+    expect(r.rows[0]).toEqual({ total: 51, sin_rls: 0 });
   });
   it("el visitante solo puede leer las tablas públicas previstas y no escribe en ninguna", async () => {
     const r = await pg.query("select table_name, privilege_type from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'");
@@ -123,8 +123,8 @@ describe("estructura", () => {
     expect(await permitidas("anon", "public")).toEqual(visitante);
     expect(await permitidas("authenticated", "public")).toEqual([...visitante, "precios_mayor_desde", "review_business",
       // Operación: cada una comprueba el rol adentro (ver operacion.test.ts)
-      "adjust_stock", "advance_transfer", "assign_courier", "change_warehouse", "create_return", "create_transfer", "deliver_order", "fail_delivery", "inventory_search", "mark_refunded",
-      "panel_summary", "review_payment", "review_return", "sales_report", "save_payment_fee", "save_product", "save_shipment", "save_zone", "set_cod_blocked", "set_min_stock", "set_order_status"].sort());
+      "adjust_stock", "advance_transfer", "assign_courier", "change_warehouse", "create_return", "create_transfer", "deliver_order", "fail_delivery", "inventory_search", "juyendo_begin", "mark_refunded",
+      "panel_summary", "review_payment", "review_return", "sales_dashboard", "sales_report", "save_payment_fee", "save_product", "save_shipment", "save_zone", "set_cod_blocked", "set_min_stock", "set_order_status"].sort());
     expect(await permitidas("anon", "private")).toEqual(ayudantes);
     await pg.query("begin");
     await pg.query("create function public.zz_nueva() returns int language sql as 'select 1'");

@@ -70,7 +70,9 @@ async function agregar(page: Page, slug: string, cantidad = 1) {
       await expect(page.locator("#contenido").getByTestId("total")).not.toHaveText(antes, { timeout: 500 });
     }).toPass();
   }
-  await page.getByRole("button", { name: "Agregar al carrito", exact: true }).click();
+  const boton = page.getByRole("button", { name: "Agregar al carrito", exact: true });
+  await expect.poll(() => boton.evaluate((b) => Object.keys(b).some((k) => k.startsWith("__reactProps")))).toBe(true); // la página ya responde
+  await boton.click();
   await expect(page.getByText("Agregado al carrito")).toBeVisible();
 }
 const seguir = (page: Page) => page.getByRole("button", { name: "Continuar" }).click();

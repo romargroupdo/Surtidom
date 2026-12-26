@@ -23,6 +23,7 @@ export function periodos(ahora = Date.now()) {
   return {
     hoy: { desde: hoy, hasta: hoy, texto: "Hoy" },
     semana: { desde: iso(Date.parse(hoy) - 6 * DIA), hasta: hoy, texto: "Últimos 7 días" },
+    treinta: { desde: iso(Date.parse(hoy) - 29 * DIA), hasta: hoy, texto: "Últimos 30 días" },
     mes: { desde: `${hoy.slice(0, 8)}01`, hasta: hoy, texto: "Este mes" },
     anterior: { desde: iso(Date.UTC(a, m - 2, 1)), hasta: iso(Date.UTC(a, m - 1, 0)), texto: "Mes pasado" },
     ano: { desde: `${a}-01-01`, hasta: hoy, texto: "Este año" },

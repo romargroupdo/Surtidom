@@ -351,6 +351,60 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"juyendo_events": {
+                  Row: {
+                    "id": string,"received_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"received_at"?: string
+                  }
+                  Update: {
+                    "id"?: string,"received_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"juyendo_pickups": {
+                  Row: {
+                    "address": string,"instructions": string,"latitude": number,"longitude": number,"sender_document": string,"sender_name": string,"sender_phone": string,"warehouse_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"instructions"?: string,"latitude": number,"longitude": number,"sender_document": string,"sender_name": string,"sender_phone": string,"warehouse_id": string
+                  }
+                  Update: {
+                    "address"?: string,"instructions"?: string,"latitude"?: number,"longitude"?: number,"sender_document"?: string,"sender_name"?: string,"sender_phone"?: string,"warehouse_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "juyendo_pickups_warehouse_id_fkey"
+      columns: ["warehouse_id"]
+isOneToOne: true
+      referencedRelation: "warehouses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"juyendo_shipments": {
+                  Row: {
+                    "code": string | null,"created_at": string,"external_id": string | null,"first_total_cents": number | null,"id": string,"is_test": boolean,"order_id": string,"reason": string | null,"state": string,"status": string | null,"status_at": string | null,"status_name": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string | null,"created_at"?: string,"external_id"?: string | null,"first_total_cents"?: number | null,"id"?: string,"is_test"?: boolean,"order_id": string,"reason"?: string | null,"state"?: string,"status"?: string | null,"status_at"?: string | null,"status_name"?: string | null
+                  }
+                  Update: {
+                    "code"?: string | null,"created_at"?: string,"external_id"?: string | null,"first_total_cents"?: number | null,"id"?: string,"is_test"?: boolean,"order_id"?: string,"reason"?: string | null,"state"?: string,"status"?: string | null,"status_at"?: string | null,"status_name"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "juyendo_shipments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"municipalities": {
                   Row: {
                     "code": string,"name": string,"province_code": string
@@ -1113,6 +1167,15 @@ isOneToOne: true
               "barcode": string,"is_example": boolean,"levels": Json,"product": string,"sku": string,"total": number,"variant": string,"variant_id": string
             }[]
                            },
+"juyendo_begin":
+{ Args: { "p_order": string }; Returns: string
+                           },
+"juyendo_discard":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"juyendo_sync":
+{ Args: { "p_envio": Json,"p_event"?: string,"p_id"?: string,"p_reason"?: string }; Returns: boolean
+                           },
 "mark_refunded":
 { Args: { "p_payment": string }; Returns: undefined
                            },
@@ -1135,6 +1198,9 @@ isOneToOne: true
                            },
 "review_return":
 { Args: { "p_return": string,"p_status": Database["public"]['Enums']["return_status"],"p_warehouse"?: string }; Returns: undefined
+                           },
+"sales_dashboard":
+{ Args: { "p_from": string,"p_prev_from": string,"p_prev_to": string,"p_to": string }; Returns: Json
                            },
 "sales_report":
 { Args: { "p_from": string,"p_to": string }; Returns: Json

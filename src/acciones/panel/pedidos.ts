@@ -51,7 +51,7 @@ export const permitirAlRecibir = async (f: FormData) =>
 
 /** Solo deja constancia de que se abrió el mensaje; WhatsApp no nos dice si se envió. */
 export const registrarAviso = async (pedido: string, plantilla: string) =>
-  operar([...OPERA], z.object({ pedido: esquemaId, plantilla: z.enum(["confirmar", "despacho", "entrega"]) }), { pedido, plantilla },
+  operar([...OPERA], z.object({ pedido: esquemaId, plantilla: z.enum(["confirmar", "despacho", "entrega", "datos"]) }), { pedido, plantilla },
     (d) => clienteSecreto().from("notifications").insert({ order_id: d.pedido, channel: "whatsapp_enlace", template: d.plantilla }), "");
 
 export const crearDevolucion = async (f: FormData) =>

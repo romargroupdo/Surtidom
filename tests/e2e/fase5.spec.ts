@@ -99,6 +99,24 @@ test("reportes: ganancia con comisión, período, CSV y acceso solo del administ
   const mia = filas.find((f) => f[0] === o.number)!;
   expect([mia[titulos.indexOf("comisiones")], mia[titulos.indexOf("ganancia")]].map(Number)).toEqual([9.5, ganancia / 100]);
 
+  // Tablero del Resumen: mismos montos, gráfico con teclado, período y sin desborde en el celular.
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Productos más vendidos" })).toBeVisible();
+  const grafico = page.getByRole("slider", { name: /Ventas por tramo/ });
+  await expect(grafico).toHaveAttribute("aria-valuenow", "30");
+  await grafico.press("ArrowLeft");
+  await expect(grafico).toHaveAttribute("aria-valuenow", "29");
+  await page.getByRole("button", { name: "Ganancia", exact: true }).click();
+  await expect(page.getByRole("slider", { name: /Ganancia por tramo/ })).toBeVisible();
+  await page.getByRole("button", { name: "Margen", exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole("link", { name: "Hoy", exact: true }).click();
+  await expect(page).toHaveURL(/desde=/);
+  await expect(page.getByRole("link", { name: "Hoy", exact: true })).toHaveAttribute("aria-current", "true");
+  await page.goto("/admin?desde=2021-01-01&hasta=2021-01-31");
+  await expect(page.getByText("Todavía no hay ventas en este período")).toBeVisible();
+  await page.goto("/admin/reportes");
+
   await page.getByLabel("Desde").fill("2021-01-01");
   await page.getByLabel("Hasta").fill("2021-01-31");
   await page.getByRole("button", { name: "Ver período" }).click();
@@ -111,6 +129,8 @@ test("reportes: ganancia con comisión, período, CSV y acceso solo del administ
   const otro = await browser.newContext(), p2 = await otro.newPage();
   expect((await otro.request.get("/admin/reportes/pedidos", { maxRedirects: 0 })).status()).toBe(307);
   await entrar(p2, await equipo("almacen"), "/admin");
+  await expect(p2.getByText("Pedidos por atender")).toBeVisible();
+  await expect(p2.getByText("Cómo va el negocio")).toHaveCount(0);
   for (const r of ["/admin/reportes", "/admin/reportes/pedidos"]) expect(await (await otro.request.get(r)).text(), r).not.toContain(o.number);
   expect((await otro.request.get("/admin/reportes/pedidos")).status()).toBe(404);
   await otro.close();

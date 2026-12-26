@@ -98,6 +98,7 @@ afterAll(async () => {
   if (fotos.length) await servidor.storage.from("entregas").remove(fotos);
   await pg.query("delete from inventory_movements where variant_id = any($1)", [vs]);
   await pg.query("delete from stock_transfers where order_id = any($1) or id = any($2)", [pedidos, traslados]);
+  await pg.query("delete from juyendo_events where id in (select 'evt_' || external_id from juyendo_shipments where order_id = any($1))", [pedidos]);
   await pg.query("delete from orders where id = any($1)", [pedidos]);
   await pg.query("delete from shipping_zones where id = any($1)", [zonas]);
   await pg.query("delete from bundle_items where bundle_variant_id = any($1)", [vs]);
@@ -125,14 +126,14 @@ describe("permisos", () => {
       db.rpc("adjust_stock", { p_warehouse: sd, p_variant: v.ajuste, p_type: "entrada", p_quantity: 5 }), db.rpc("set_min_stock", { p_warehouse: sd, p_variant: v.ajuste, p_min: 5 }),
       db.rpc("create_transfer", { p_from: sd, p_to: lv, p_items: [] }), db.rpc("advance_transfer", { p_transfer: cero, p_status: "recibido" }),
       db.rpc("create_return", { p_item: cero, p_quantity: 1, p_reason: "Roto" }), db.rpc("review_return", { p_return: cero, p_status: "apta" }),
-      db.rpc("inventory_search"), db.rpc("panel_summary"), db.rpc("sales_report", { p_from: "2026-01-01", p_to: "2026-01-31" }), db.rpc("save_payment_fee", { p_payment: pago, p_fee_cents: 1 }), db.rpc("save_product", { p: {} }), db.rpc("save_zone", { p: {} }), db.rpc("find_user_by_email", { p_email: "x" }),
+      db.rpc("inventory_search"), db.rpc("juyendo_begin", { p_order: id }), db.rpc("juyendo_sync", { p_envio: {} }), db.rpc("juyendo_discard", { p_id: cero }), db.from("juyendo_shipments").select("id"), db.from("juyendo_events").select("id"), db.rpc("panel_summary"), db.rpc("sales_report", { p_from: "2026-01-01", p_to: "2026-01-31" }), db.rpc("sales_dashboard", { p_from: "2026-01-01", p_to: "2026-01-31", p_prev_from: "2025-12-01", p_prev_to: "2025-12-31" }), db.rpc("save_payment_fee", { p_payment: pago, p_fee_cents: 1 }), db.rpc("save_product", { p: {} }), db.rpc("save_zone", { p: {} }), db.rpc("find_user_by_email", { p_email: "x" }),
     ];
     for (const [n, db] of [["visitante", nuevo(publica)], ["persona", u.persona.db], ["repartidor ajeno", u.repartidor2.db]] as const) {
       const r = await Promise.all(todas(db));
       expect(r.map((x) => x.error?.code), n).toEqual(r.map(() => "42501"));
     }
     // El encargado opera, pero no toca dinero, productos ni zonas.
-    for (const r of [u.almacen.db.rpc("sales_report", { p_from: "2026-01-01", p_to: "2026-01-31" }), u.almacen.db.rpc("save_payment_fee", { p_payment: pago, p_fee_cents: 1 }), u.almacen.db.rpc("review_payment", { p_payment: pago, p_approve: true }), u.almacen.db.rpc("mark_refunded", { p_payment: pago }), u.almacen.db.rpc("save_product", { p: {} }),
+    for (const r of [u.almacen.db.rpc("juyendo_begin", { p_order: id }), u.almacen.db.rpc("juyendo_sync", { p_envio: {} }), u.almacen.db.from("juyendo_shipments").select("id"), u.almacen.db.rpc("sales_dashboard", { p_from: "2026-01-01", p_to: "2026-01-31", p_prev_from: "2025-12-01", p_prev_to: "2025-12-31" }), u.almacen.db.rpc("sales_report", { p_from: "2026-01-01", p_to: "2026-01-31" }), u.almacen.db.rpc("save_payment_fee", { p_payment: pago, p_fee_cents: 1 }), u.almacen.db.rpc("review_payment", { p_payment: pago, p_approve: true }), u.almacen.db.rpc("mark_refunded", { p_payment: pago }), u.almacen.db.rpc("save_product", { p: {} }),
       u.almacen.db.rpc("save_zone", { p: {} }), u.almacen.db.rpc("set_cod_blocked", { p_blocked: true, p_user: u.persona.id }), u.almacen.db.rpc("save_shipment", { p_order: id, p_carrier: "", p_number: "", p_url: "", p_cost_cents: 100 })]) {
       expect((await r).error?.code).toBe("42501");
     }
@@ -355,6 +356,103 @@ describe("productos y zonas", () => {
   });
 });
 
+describe("Juyendo", () => {
+  let reloj = Date.parse("2026-10-01T10:00:00Z");
+  const codigo = () => `EN${randomInt(100_000_000, 999_999_999)}M`;
+  const envio = (id: string, code: string | null, estado: string | null, mas: Record<string, Json> = {}) => ({
+    id, codigo_orden: code, modo: "produccion", confirmacion: "confirmado", estado: estado && { codigo: estado, nombre: estado, actualizado_en: new Date((reloj += 60_000)).toISOString() }, cobro: { total: 341.51, ajuste_por_medidas: null }, ...mas,
+  });
+  const sync = async (p_envio: Json, o: { p_id?: string; p_event?: string; p_reason?: string } = {}) => ok(await servidor.rpc("juyendo_sync", { p_envio, ...o }).then((r) => ({ data: { v: r.data }, error: r.error }))).v;
+  const empezar = async (id: string) => ok(await u.admin.db.rpc("juyendo_begin", { p_order: id }));
+  const costo = async (id: string) => (await pg.query("select k.cost_cents::int c, s.tracking_number n from shipments s left join shipment_costs k on k.shipment_id = s.id where s.order_id = $1", [id])).rows[0];
+  const estadoDe = async (id: string) => (await pedido(id)).status;
+  async function pagado(cantidad = 1) {
+    const id = await comprar("normal", cantidad, { method: "transferencia" });
+    await pg.query("update payments set status = 'aprobado', approved_at = now() where order_id = $1", [id]);
+    await pg.query("update orders set status = 'confirmado' where id = $1", [id]);
+    return id;
+  }
+
+  it("solo admite pedidos confirmados y ya cobrados, uno a la vez", async () => {
+    const sinConfirmar = await comprar("normal", 1), alRecibir = await comprar("normal", 1);
+    await avanzar(alRecibir, "confirmado");
+    expect(await falla(u.admin.db.rpc("juyendo_begin", { p_order: sinConfirmar }))).toBe("juyendo_estado");
+    expect(await falla(u.admin.db.rpc("juyendo_begin", { p_order: alRecibir }))).toBe("juyendo_no_cobra");
+    const id = await pagado();
+    const [a, b] = await Promise.all([empezar(id), empezar(id)]); // dos toques: la misma clave
+    expect(a).toBe(b);
+    await sync(envio(randomUUID(), codigo(), "orden_creada"), { p_id: a });
+    expect(await falla(u.admin.db.rpc("juyendo_begin", { p_order: id }))).toBe("juyendo_ya_enviado");
+    expect(await falla(estado(u.admin.db, id, "cancelado", "Ya no lo quiere"))).toBe("juyendo_cancela_primero");
+    expect(await falla(u.admin.db.rpc("change_warehouse", { p_order: id, p_warehouse: lv }))).toBe("juyendo_cancela_primero");
+  });
+  it("los avisos llevan el pedido hasta la entrega, sin repetir ni retroceder", async () => {
+    const antes = await nivel("normal"), id = await pagado(2), j = await empezar(id), x = randomUUID(), c = codigo();
+    expect(await sync(envio(x, c, "orden_creada"), { p_id: j })).toBe(true);
+    expect([await estadoDe(id), await costo(id)]).toEqual(["confirmado", { c: 34151, n: c }]);
+    await sync(envio(x, c, "en_camino")); // el mensajero va a recogerlo: aún no ha salido
+    expect(await estadoDe(id)).toBe("confirmado");
+    const viejo = envio(x, c, "mensajero_asignado");
+    await sync(envio(x, c, "recogido"), { p_event: `evt_${x}` });
+    expect(await estadoDe(id)).toBe("despachado");
+    expect((await nivel("normal"))[0][0]).toBe(antes[0][0] - 2);
+    await sync(envio(x, c, "en_ruta_entrega", { cobro: { total: 341.51, ajuste_por_medidas: 50 } }));
+    expect([await estadoDe(id), (await costo(id)).c]).toEqual(["en_camino", 39151]);
+    await sync(viejo);
+    await sync(envio(x, c, "entregado"), { p_event: `evt_${x}` }); // mismo aviso: se ignora
+    expect(await estadoDe(id)).toBe("en_camino");
+    await sync(envio(x, c, "entrega_fallida"), { p_reason: "No estaba" });
+    expect(await estadoDe(id)).toBe("intento_fallido");
+    await sync(envio(x, c, "en_ruta_entrega"));
+    await sync(envio(x, c, "entregado"));
+    expect(await estadoDe(id)).toBe("entregado");
+    const h = (await pg.query("select to_status, note from order_status_history where order_id = $1 order by id", [id])).rows;
+    expect(h.map((r) => r.to_status)).toEqual(["pago_pendiente", "confirmado", "preparando", "despachado", "en_camino", "intento_fallido", "en_camino", "entregado"]);
+    expect(h.find((r) => r.to_status === "intento_fallido").note).toBe("No estaba");
+  });
+  it("aunque se pierdan avisos llega al estado correcto; devuelto deja los artículos por revisar", async () => {
+    const id = await pagado(3), x = randomUUID();
+    await sync(envio(x, codigo(), "devuelto"), { p_id: await empezar(id), p_reason: "Dirección errada" });
+    expect(await estadoDe(id)).toBe("devuelto");
+    expect((await pg.query("select quantity, reason, status from returns where order_id = $1", [id])).rows).toEqual([{ quantity: 3, reason: "Dirección errada", status: "solicitada" }]);
+  });
+  it("cancelar libera el pedido y guarda solo el cargo; se puede enviar otra vez", async () => {
+    const id = await pagado(), x = randomUUID(), c = codigo(), j = await empezar(id);
+    await sync(envio(x, c, "orden_creada"), { p_id: j });
+    await sync({ ...envio(x, c, "cancelada"), cancelacion: { cargo: 50 } }, { p_id: j });
+    await sync(envio(x, c, "cancelada")); // el aviso llega después y no borra el cargo
+    await sync(envio(x, c, "recogido"));
+    expect([await estadoDe(id), await costo(id)]).toEqual(["confirmado", { c: 5000, n: null }]);
+    const otro = await empezar(id);
+    expect(otro).not.toBe(j);
+    await bien(servidor.rpc("juyendo_discard", { p_id: otro }));
+    await bien(estado(u.admin.db, id, "cancelado", "Ya no lo quiere"));
+  });
+  it("el aviso puede llegar antes que la respuesta; rechazado permite corregir; ajeno se ignora", async () => {
+    const id = await pagado(), j = await empezar(id), x = randomUUID();
+    const numero = ok(await servidor.from("orders").select("number").eq("id", id).single()).number;
+    const pendiente = { ...envio(x, null, null), confirmacion: "pendiente", cobro: null, referencia_externa: numero, creado_en: new Date().toISOString() };
+    expect(await sync(pendiente)).toBe(true);
+    expect(await sync(pendiente, { p_id: j })).toBe(true);
+    expect(await sync({ ...pendiente, confirmacion: "rechazado" }, { p_reason: "Cédula no válida" })).toBe(true);
+    expect((await pg.query("select state, reason from juyendo_shipments where id = $1", [j])).rows).toEqual([{ state: "rechazado", reason: "Cédula no válida" }]);
+    expect(await empezar(id)).not.toBe(j);
+    expect(await sync(envio(randomUUID(), codigo(), "entregado"))).toBe(false);
+  });
+  it("un envío de prueba no anota gastos y la cédula de quien envía solo la ve el administrador", async () => {
+    const id = await pagado();
+    await sync(envio(randomUUID(), codigo(), "orden_creada", { modo: "prueba" }), { p_id: await empezar(id) });
+    expect((await costo(id)).c).toBeNull();
+    const fila = { warehouse_id: lv, sender_name: "Ana", sender_phone: "8095550000", sender_document: "40212345678", address: "Calle 1", latitude: 19.2, longitude: -70.5 };
+    expect((await u.almacen.db.from("juyendo_pickups").insert(fila)).error?.code).toBe("42501");
+    const { rows } = await pg.query("select 1 from juyendo_pickups where warehouse_id = $1", [lv]);
+    if (!rows.length) await bien(u.admin.db.from("juyendo_pickups").insert(fila));
+    expect(ok(await u.admin.db.from("juyendo_pickups").select("warehouse_id").eq("warehouse_id", lv))).toHaveLength(1);
+    expect(ok(await u.almacen.db.from("juyendo_pickups").select("warehouse_id"))).toEqual([]);
+    if (!rows.length) await pg.query("delete from juyendo_pickups where warehouse_id = $1 and sender_name = 'Ana'", [lv]);
+  });
+});
+
 describe("reportes", () => {
   type Totales = Record<"pedidos" | "total" | "itbis" | "costo" | "envio" | "comision" | "ganancia" | "gasto_devueltos" | "despachados" | "rechazados", number>;
   type R = { totales: Totales; productos: { sku: string; unidades: number; total: number; margen: number }[]; zonas: { total: number; ganancia: number }[]; clientes: { total: number; ganancia: number }[]; pedidos: { numero: string; ganancia: number; comision: number }[] };
@@ -390,6 +488,15 @@ describe("reportes", () => {
     expect(r.pedidos).toMatchObject([{ numero: o.number, ganancia, comision: 900 }]);
     expect(r.productos).toMatchObject([{ sku: `${marca}-normal`, unidades: 3, total: 3 * 11800, margen: 3 * 10000 - 12000 }]);
     for (const g of [r.zonas, r.clientes]) expect([g.reduce((s, x) => s + x.total, 0), g.reduce((s, x) => s + x.ganancia, 0)]).toEqual([o.total_cents, ganancia]);
+    // El tablero cuenta lo mismo: por hora si es un solo día, y el rechazado no aparece en ningún corte.
+    const siguiente = new Date(Date.parse(dia) + 86_400_000).toISOString().slice(0, 10);
+    const tablero = async (p_from: string, p_to: string, p_prev_from: string, p_prev_to: string) => ok(await u.admin.db.rpc("sales_dashboard", { p_from, p_to, p_prev_from, p_prev_to })) as Record<string, Json>;
+    const suyo = { pedidos: 1, total: o.total_cents, ganancia };
+    const d = await tablero(dia, dia, siguiente, siguiente);
+    expect(d).toMatchObject({ totales: r.totales, serie: [{ t: "23", ...suyo }], serie_anterior: [], anterior: { pedidos: 0, total: 0, ganancia: 0 }, productos: r.productos, categorias: [{ total: 3 * 11800 }], metodos: [{ pedidos: 1, total: o.total_cents }] });
+    expect(d).not.toHaveProperty("pedidos");
+    expect(await tablero(siguiente, siguiente, dia, dia)).toMatchObject({ totales: { pedidos: 0 }, serie: [], anterior: suyo, serie_anterior: [{ t: "23", ...suyo }] });
+    expect(await tablero(dia, siguiente, "2020-01-01", "2020-01-02")).toMatchObject({ serie: [{ t: dia, ...suyo }] });
     await bien(u.admin.db.rpc("save_payment_fee", { p_payment: pago }));
     expect((await reporte()).totales.comision).toBe(0);
     const { rows } = await pg.query("select action, actor_id from audit_log where table_name = 'payment_fees' and row_id = $1 order by id", [pago]);
@@ -407,5 +514,16 @@ describe("reportes", () => {
   });
   it("rechaza períodos imposibles o de más de un año", async () => {
     for (const [a, b] of [["2026-02-02", "2026-02-01"], ["2024-01-01", "2026-01-01"]]) expect(await falla(u.admin.db.rpc("sales_report", { p_from: a, p_to: b }))).toBe("periodo_no_valido");
+    expect(await falla(u.admin.db.rpc("sales_dashboard", { p_from: "2026-01-01", p_to: "2026-01-02", p_prev_from: "2025-12-31", p_prev_to: "2025-12-30" }))).toBe("periodo_no_valido");
+  });
+  it("si el período termina hoy, el anterior se corta a esta misma hora", async () => {
+    const id = await comprar("normal", 1);
+    await avanzar(id, "confirmado");
+    const { rows: [f] } = await pg.query("select (now() at time zone 'America/Santo_Domingo')::date::text as hoy, extract(epoch from (now() at time zone 'America/Santo_Domingo')::time)::int as segundos");
+    const contar = async (desfase: number) => {
+      await pg.query("update orders set created_at = (('2019-05-05'::timestamp + make_interval(secs => $2)) at time zone 'America/Santo_Domingo') where id = $1", [id, f.segundos + desfase]);
+      return (ok(await u.admin.db.rpc("sales_dashboard", { p_from: f.hoy, p_to: f.hoy, p_prev_from: "2019-05-05", p_prev_to: "2019-05-05" })) as { anterior: { pedidos: number } }).anterior.pedidos;
+    };
+    expect([await contar(-1), await contar(120)]).toEqual([1, 0]);
   });
 });
