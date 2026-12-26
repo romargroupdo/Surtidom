@@ -20,7 +20,7 @@ export default async function Zona({ params }: PageProps<"/admin/zonas/[id]">) {
   const de = new Map(zonas.flatMap((y) => (y.id === id ? [] : y.shipping_zone_areas.filter((a) => !a.sector).map((a) => [a.municipality_code, y.name] as const))));
   const territorio = leer(p).map((y) => ({ codigo: y.code, nombre: y.name, municipios: leer(m).filter((k) => k.province_code === y.code).map((k) => ({ codigo: k.code, nombre: k.name, zona: de.get(k.code) ?? null })) }));
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
       <Encabezado volver={{ href: "/admin/zonas", texto: "Zonas y tarifas" }} titulo={x?.name ?? "Nueva zona"} />
       <EditorZona ejemplo={x?.is_example ?? false} territorio={territorio} almacenes={bodegas} inicial={x ? {
         id: x.id, nombre: x.name, costo: paraCampoPesos(x.cost_cents), min: String(x.min_days), max: String(x.max_days), metodo: x.method, gratisDesde: paraCampoPesos(x.free_from_cents), alRecibir: x.allows_cod,

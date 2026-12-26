@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { guardarCategoria } from "@/acciones/panel/productos";
-import { Casilla, Encabezado, Entrada, Seccion, Selector } from "@/components/admin/campos";
+import { Casilla, Columnas, Encabezado, Entrada, Seccion, Selector } from "@/components/admin/campos";
 import { FormAccion } from "@/components/admin/formulario";
 import { IconoCategoria, OPCIONES_ICONO } from "@/components/tienda/iconos";
 import { leer } from "@/lib/admin";
@@ -24,11 +24,13 @@ export default async function Categorias() {
     </>
   );
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Encabezado volver={{ href: "/admin/productos", texto: "Productos" }} titulo="Categorías" />
       <p className="text-[15px] text-gris">En la tienda solo aparecen las que tienen productos activos.</p>
       <Seccion titulo="Nueva categoría"><FormAccion key={filas.length} accion={guardarCategoria} boton="Agregar categoría">{campos()}</FormAccion></Seccion>
+      <Columnas ancho>
       {filas.map((c) => <Seccion key={c.id} titulo={<span className="flex items-center gap-2"><IconoCategoria nombre={c.icon} className="size-5" />{c.name}</span>}><FormAccion accion={guardarCategoria} boton="Guardar" variante="borde" ocultos={{ id: c.id }}>{campos(c)}</FormAccion></Seccion>)}
+      </Columnas>
     </div>
   );
 }

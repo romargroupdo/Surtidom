@@ -6,10 +6,10 @@ import { LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { guardarProducto } from "@/acciones/panel/productos";
 import { buscarArticulos } from "@/acciones/panel/inventario";
 import { CampoFotos, useFotos } from "@/components/admin/campo-fotos";
-import { Area, Casilla, Entrada, Seccion, Selector } from "@/components/admin/campos";
+import { Area, Casilla, Columnas, Entrada, Seccion, Selector } from "@/components/admin/campos";
 import { EntradaLista } from "@/components/admin/entrada-lista";
 import { Ganas } from "@/components/admin/ganas";
-import { Aviso, Boton } from "@/components/ui/basicos";
+import { Aviso, Boton, cx } from "@/components/ui/basicos";
 import { BotonEnviar } from "@/components/ui/enviar";
 import { alCambiarCosto, conGanancia, conPrecio, type Margen } from "@/lib/ganancia";
 import { CANTIDADES, GANANCIAS, GARANTIAS, ITBIS, PESOS, POR_CAJA, VARIANTES } from "@/lib/opciones";
@@ -56,6 +56,9 @@ export function EditorProducto({ inicial, tipo, categorias, marcas }: { inicial:
 
   return (
     <form noValidate className="space-y-6" onSubmit={(e) => { e.preventDefault(); guardar(); }}>
+      <Columnas ancho>
+      {/* Con varias variantes, los datos van arriba a todo el ancho y ellas de dos en dos. */}
+      <div className={cx("grid gap-6 [&>*]:min-w-0", p.variantes.length > 1 && "2xl:col-span-2 2xl:grid-cols-2 2xl:items-start")}>
       <Seccion titulo="Datos del producto">
         <Entrada etiqueta="Nombre" value={p.nombre} maxLength={160} onChange={(e) => poner({ nombre: e.target.value })} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -78,6 +81,7 @@ export function EditorProducto({ inicial, tipo, categorias, marcas }: { inicial:
           <EntradaLista etiqueta="Unidades por caja (opcional)" opciones={POR_CAJA} inputMode="numeric" value={p.porCaja} onChange={(e) => poner({ porCaja: e.target.value })} ayuda="Déjalo vacío si se vende por unidad." />
         </div>
       </Seccion>
+      </div>
       {p.variantes.map((v, i) => (
         <Seccion key={v.clave} titulo={p.variantes.length > 1 ? `Variante ${i + 1}: ${v.nombre || "sin nombre"}` : "Precio y datos"}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -133,9 +137,12 @@ export function EditorProducto({ inicial, tipo, categorias, marcas }: { inicial:
           </div>
         </Seccion>
       ))}
-      <Boton type="button" variante="borde" onClick={() => poner({ variantes: [...p.variantes, { ...nueva(Math.max(...p.variantes.map((v) => v.clave)) + 1, tipo), nombre: "", precio: p.variantes[0].precio, ganancia: p.variantes[0].ganancia, manda: p.variantes[0].manda, costo: p.variantes[0].costo, peso: p.variantes[0].peso, largo: p.variantes[0].largo, ancho: p.variantes[0].ancho, alto: p.variantes[0].alto, escalas: p.variantes[0].escalas }] })}><Plus aria-hidden className="size-5" /> Agregar variante</Boton>
+      </Columnas>
       {estado.mensaje && <Aviso tipo={estado.ok ? "exito" : "error"}>{estado.mensaje}</Aviso>}
-      <BotonEnviar disabled={pendiente || fotos.ocupada} className="w-full sm:w-auto">{pendiente && <LoaderCircle aria-hidden className="size-5 animate-spin" />}{fotos.ocupada ? "Preparando las fotos" : inicial ? "Guardar producto" : "Crear producto"}</BotonEnviar>
+      <div className="flex flex-wrap items-center gap-3">
+        <Boton type="button" variante="borde" onClick={() => poner({ variantes: [...p.variantes, { ...nueva(Math.max(...p.variantes.map((v) => v.clave)) + 1, tipo), nombre: "", precio: p.variantes[0].precio, ganancia: p.variantes[0].ganancia, manda: p.variantes[0].manda, costo: p.variantes[0].costo, peso: p.variantes[0].peso, largo: p.variantes[0].largo, ancho: p.variantes[0].ancho, alto: p.variantes[0].alto, escalas: p.variantes[0].escalas }] })}><Plus aria-hidden className="size-5" /> Agregar variante</Boton>
+        <BotonEnviar disabled={pendiente || fotos.ocupada} className="w-full sm:w-auto">{pendiente && <LoaderCircle aria-hidden className="size-5 animate-spin" />}{fotos.ocupada ? "Preparando las fotos" : inicial ? "Guardar producto" : "Crear producto"}</BotonEnviar>
+      </div>
     </form>
   );
 }

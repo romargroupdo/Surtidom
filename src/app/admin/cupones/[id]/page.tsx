@@ -18,11 +18,11 @@ export default async function Cupon({ params }: PageProps<"/admin/cupones/[id]">
   const c = esquemaId.safeParse(id).success ? (await (await clienteSesion()).from("coupons").select("*").eq("id", id).maybeSingle()).data : null;
   if (!c && id !== "nuevo") notFound();
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Encabezado volver={{ href: "/admin/cupones", texto: "Cupones" }} titulo={c?.code ?? "Nuevo cupón"} />
       <Seccion titulo="Datos del cupón">
         <FormAccion accion={guardarCupon} boton="Guardar cupón" ocultos={{ id: c?.id ?? "" }}>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Entrada name="codigo" etiqueta="Código" defaultValue={c?.code} maxLength={30} autoCapitalize="characters" />
             <Selector name="tipo" etiqueta="Tipo" defaultValue={c?.type ?? "porcentaje"}><option value="porcentaje">Porcentaje</option><option value="monto">Monto en RD$</option><option value="envio_gratis">Envío gratis</option></Selector>
             <Entrada name="valor" etiqueta="Descuento" inputMode="decimal" defaultValue={c ? (c.type === "monto" ? paraCampoPesos(c.value) : c.type === "porcentaje" ? c.value : "") : ""} ayuda="10 es 10% o RD$ 10, según el tipo. Vacío en envío gratis." />

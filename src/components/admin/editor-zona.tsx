@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { LoaderCircle, X } from "lucide-react";
 import { guardarZona } from "@/acciones/panel/ajustes";
-import { Casilla, Entrada, Seccion, Selector } from "@/components/admin/campos";
+import { Casilla, Columnas, Entrada, Seccion, Selector } from "@/components/admin/campos";
 import { EntradaLista } from "@/components/admin/entrada-lista";
 import { Aviso, Boton } from "@/components/ui/basicos";
 import { BotonEnviar } from "@/components/ui/enviar";
@@ -38,6 +38,7 @@ export function EditorZona({ inicial, ejemplo: eraEjemplo, territorio, almacenes
   });
   return (
     <form noValidate className="space-y-6" onSubmit={(e) => { e.preventDefault(); guardar(); }}>
+      <Columnas ancho>
       <Seccion titulo="Tarifa">
         <EntradaLista opciones={territorio.map((t) => ({ valor: t.nombre }))} etiqueta="Nombre de la zona" maxLength={80} {...campo("nombre")} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -66,6 +67,7 @@ export function EditorZona({ inicial, ejemplo: eraEjemplo, territorio, almacenes
           })}
         </ul>
       </Seccion>
+      </Columnas>
       {estado.mensaje && <Aviso tipo={estado.ok ? "exito" : "error"}>{estado.mensaje}</Aviso>}
       <BotonEnviar disabled={pendiente} className="w-full sm:w-auto">{pendiente && <LoaderCircle aria-hidden className="size-5 animate-spin" />}{z.id ? "Guardar zona" : "Crear zona"}</BotonEnviar>
     </form>

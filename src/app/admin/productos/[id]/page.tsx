@@ -27,7 +27,7 @@ export default async function Producto({ params, searchParams }: PageProps<"/adm
   const [categorias, marcas] = await Promise.all([db.from("categories").select("id, name").order("sort_order"), db.from("brands").select("name").order("name")]);
   const tipo = p?.tipo ?? (s.tipo === "combo" ? "combo" : "simple");
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
       <Encabezado volver={{ href: "/admin/productos", texto: "Productos" }} titulo={p ? p.nombre : tipo === "combo" ? "Nuevo combo" : "Nuevo producto"}>
         {p?.activo && <BotonEnlace variante="borde" href={`/producto/${p.slug}`}>Ver en la tienda</BotonEnlace>}
       </Encabezado>
@@ -36,7 +36,7 @@ export default async function Producto({ params, searchParams }: PageProps<"/adm
       {p && (
         <Seccion titulo="Fotos">
           {p.fotos.length > 0 && (
-            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
               {p.fotos.map((f, i) => (
                 <li key={f.id} className="space-y-2">
                   <div className="relative aspect-square overflow-hidden rounded-2xl bg-suave"><Image src={urlArchivo("productos", f.storage_path)} alt={f.alt} fill sizes="200px" className="object-contain" /></div>

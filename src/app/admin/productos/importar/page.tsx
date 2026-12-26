@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Encabezado, Seccion } from "@/components/admin/campos";
+import { Columnas, Encabezado, Seccion } from "@/components/admin/campos";
 import { ImportarCsv } from "@/components/admin/importar-csv";
 import { almacenes, leer } from "@/lib/admin";
 import { exigirRol } from "@/lib/auth";
@@ -17,8 +17,9 @@ export default async function Importar() {
   const fila = (variante: string, sku: string) => ["EJEMPLO Cable USB-C", nombres[0] ?? "", "", "Texto de ejemplo", "30 días", variante, sku, "", "250.00", "85.00", "", 40, 18, 6, "", 6, "180.00", 24, "150.00", 100, "135.00", "no", ...existencias.map(() => 10)];
   const plantilla = aCsv([[...COLUMNAS, ...existencias], fila("1 metro", "EJEMPLO-1M"), fila("2 metros", "EJEMPLO-2M")]);
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Encabezado volver={{ href: "/admin/productos", texto: "Productos" }} titulo="Importar CSV" />
+      <Columnas>
       <Seccion titulo="1. Prepara el archivo">
         <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(plantilla)}`} download="plantilla-surtidom.csv" className="inline-flex min-h-12 items-center rounded-full border border-campo px-6 font-semibold hover:bg-suave">Descargar plantilla</a>
         <ul className="list-disc space-y-2 pl-5 text-[15px]">
@@ -30,6 +31,7 @@ export default async function Importar() {
         </ul>
       </Seccion>
       <Seccion titulo="2. Revisa e importa"><ImportarCsv /></Seccion>
+      </Columnas>
     </div>
   );
 }

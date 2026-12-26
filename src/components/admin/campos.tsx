@@ -48,6 +48,10 @@ export function Encabezado({ titulo, volver, children }: { titulo: ReactNode; vo
 export const Seccion = ({ titulo, children, className }: { titulo: ReactNode; children: ReactNode; className?: string }) => (
   <section className={cx("min-w-0 space-y-4 rounded-tarjeta border border-borde bg-white p-5 sm:p-6", className)}><h2 className="text-lg font-bold">{titulo}</h2>{children}</section>
 );
+/** Reparte las secciones en dos columnas cuando hay ancho, para no dejar media pantalla vacía. Con `ancho`, espera a pantallas más grandes. */
+export const Columnas = ({ children, ancho, className }: { children: ReactNode; ancho?: boolean; className?: string }) => (
+  <div className={cx("grid gap-6 [&>*]:min-w-0", ancho ? "2xl:grid-cols-2 2xl:items-start" : "xl:grid-cols-2 xl:items-start", className)}>{children}</div>
+);
 export const Lista = ({ children, className }: { children: ReactNode; className?: string }) => <ul className={cx("divide-y divide-borde rounded-tarjeta border border-borde", className)}>{children}</ul>;
 
 /** Enlaces de filtro en píldoras; conserva los demás parámetros. */

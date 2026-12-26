@@ -13,7 +13,7 @@ export default async function Ayuda({ params }: PageProps<"/admin/configuracion/
   await exigirRol("admin");
   const p = (await (await clienteSesion()).from("help_pages").select("*").eq("slug", (await params).slug).maybeSingle()).data ?? notFound();
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Encabezado volver={{ href: "/admin/configuracion", texto: "Configuración" }} titulo={p.title} />
       <Seccion titulo="Contenido">
         <FormAccion accion={guardarAyuda} boton="Guardar página" ocultos={{ slug: p.slug }}>

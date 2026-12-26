@@ -21,12 +21,12 @@ export default async function Banner({ params }: PageProps<"/admin/banners/[id]"
   const b = esquemaId.safeParse(id).success ? (await db.from("banners").select("*").eq("id", id).maybeSingle()).data : null;
   if (!b && id !== "nuevo") notFound();
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Encabezado volver={{ href: "/admin/banners", texto: "Banners" }} titulo={b?.title ?? "Nuevo banner"} />
       <Seccion titulo="Contenido">
         <FormAccion accion={guardarBanner} boton="Guardar banner" ocultos={{ id: b?.id ?? "" }}>
-          <Entrada name="titulo" etiqueta="Título" defaultValue={b?.title} maxLength={80} /><Entrada name="texto" etiqueta="Texto (opcional)" defaultValue={b?.body} maxLength={160} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 xl:grid-cols-2"><Entrada name="titulo" etiqueta="Título" defaultValue={b?.title} maxLength={80} /><Entrada name="texto" etiqueta="Texto (opcional)" defaultValue={b?.body} maxLength={160} /></div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <EntradaLista opciones={BOTONES} name="boton" etiqueta="Texto del botón (opcional)" defaultValue={b?.button_label} maxLength={30} /><EntradaLista opciones={[...PAGINAS, ...categorias.map((c) => ({ valor: `/categorias/${c.slug}`, detalle: c.name }))]} name="enlace" etiqueta="Abre" defaultValue={b?.link ?? "/categorias"} ayuda="Por ejemplo: /categorias/cables" />
             <Selector name="tono" etiqueta="Fondo" defaultValue={b?.tone ?? "amarillo"}><option value="amarillo">Amarillo</option><option value="negro">Negro</option></Selector><Entrada name="orden" etiqueta="Orden" inputMode="numeric" defaultValue={b?.sort_order ?? 10} />
             <Entrada name="desde" etiqueta="Desde (opcional)" type="datetime-local" defaultValue={paraCampoFecha(b?.starts_at)} /><Entrada name="hasta" etiqueta="Hasta (opcional)" type="datetime-local" defaultValue={paraCampoFecha(b?.ends_at)} />

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChartNoAxesColumn, Download } from "lucide-react";
-import { direccion, Encabezado, Entrada, Seccion } from "@/components/admin/campos";
+import { Columnas, direccion, Encabezado, Entrada, Seccion } from "@/components/admin/campos";
 import { Aviso, Boton, cx, EstadoVacio, Tarjeta } from "@/components/ui/basicos";
 import { leer } from "@/lib/admin";
 import { exigirRol } from "@/lib/auth";
@@ -44,7 +44,8 @@ export default async function Reportes({ searchParams }: PageProps<"/admin/repor
             <Tarjeta><p className="text-gris">Tasa de rechazo</p><p className="mt-1 font-titulo text-2xl font-bold xl:text-3xl">{tasa(t.rechazados, t.despachados)}</p><p className="mt-2 text-[15px]">{t.rechazados} de {cuantos(t.despachados, "pedido despachado", "pedidos despachados")}</p></Tarjeta>
           </div>
           {t.sin_costo > 0 && <Aviso tipo="error">{t.sin_costo === 1 ? "Un pedido tiene" : `${t.sin_costo} pedidos tienen`} artículos sin costo registrado: la ganancia real es menor.</Aviso>}
-          <Seccion titulo="Cómo sale la ganancia" className="max-w-xl">
+          <Columnas>
+          <Seccion titulo="Cómo sale la ganancia">
             <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-[15px]">
               {([["Venta con ITBIS", t.total], ["ITBIS", -t.itbis], ["Costo de los artículos", -t.costo], ["Envíos que pagaste", -t.envio], ["Comisiones", -t.comision]] as const).map(([a, b]) => <div key={a} className="contents"><dt>{a}</dt><dd className="text-right">{dinero(b || 0)}</dd></div>)}
               <dt className="border-t border-borde pt-2 font-bold">Ganancia</dt><dd className="border-t border-borde pt-2 text-right font-bold">{dinero(t.ganancia)}</dd>
@@ -56,6 +57,7 @@ export default async function Reportes({ searchParams }: PageProps<"/admin/repor
           <Bloque titulo="Por producto" csv={csv("productos")} total={r.productos.length} nota="Venta después de descuentos. Margen: venta sin ITBIS menos costo, antes de envíos y comisiones.">
             {r.productos.slice(0, MAXIMO).map((x) => <Fila key={x.sku} titulo={<>{x.producto}{x.variante !== "Única" && `, ${x.variante}`}</>} detalle={<>{cuantos(x.unidades, "unidad", "unidades")}{x.devueltas > 0 && `, ${cuantos(x.devueltas, "devuelta", "devueltas")}`}{x.sin_costo && <span className="font-medium text-error">, falta el costo</span>}</>} total={x.total} ganancia={x.margen} nombre="Margen" />)}
           </Bloque>
+          </Columnas>
           <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
             {([["Por zona", "zonas", r.zonas], ["Por tipo de cliente", "clientes", r.clientes]] as const).map(([titulo, tipo, filas]) => (
               <Bloque key={tipo} titulo={titulo} csv={csv(tipo)} total={filas.length}>

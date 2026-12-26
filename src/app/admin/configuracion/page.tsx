@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { guardarAjuste } from "@/acciones/panel/ajustes";
-import { Casilla, Encabezado, Entrada, Lista, Seccion } from "@/components/admin/campos";
+import { Casilla, Columnas, Encabezado, Entrada, Lista, Seccion } from "@/components/admin/campos";
 import { EntradaLista } from "@/components/admin/entrada-lista";
 import { EditorCuentas } from "@/components/admin/cuentas";
 import { FormAccion } from "@/components/admin/formulario";
@@ -30,19 +30,27 @@ export default async function Configuracion() {
   );
   const valor = (k: string) => ajuste.get(k)?.value;
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Encabezado titulo="Configuración" />
+      <Columnas>
+      <div className="space-y-6">
       {uno("whatsapp", "WhatsApp de la tienda", <Entrada name="valor" etiqueta="Número" type="tel" inputMode="tel" defaultValue={ejemplo("whatsapp") ? "" : String(valor("whatsapp"))} />, "El botón de WhatsApp está oculto hasta que pongas tu número.")}
       <Seccion titulo={<span className="flex flex-wrap items-center gap-2">Cuentas bancarias{ejemplo("cuentas_bancarias") && <Etiqueta tono="amarillo">EJEMPLO</Etiqueta>}</span>}>
         {ejemplo("cuentas_bancarias") && <Aviso>La tienda pide no transferir hasta que pongas tus cuentas reales.</Aviso>}
         <EditorCuentas inicial={ejemplo("cuentas_bancarias") ? [] : (valor("cuentas_bancarias") as { banco: string; tipo: string; numero: string; titular: string }[])} />
       </Seccion>
+      </div>
+      <div className="grid gap-6 2xl:grid-cols-2">
       {uno("horas_para_transferir", "Plazo de la transferencia", <EntradaLista opciones={HORAS} name="valor" etiqueta="Horas para subir el comprobante" inputMode="numeric" defaultValue={String(valor("horas_para_transferir"))} ayuda="Al vencer sin comprobante, el pedido se cancela solo." />)}
       {uno("minimo_mayor_centavos", "Pedido mínimo al por mayor", <EntradaLista opciones={MONTOS(1000, 2000, 3000, 5000, 10000)} name="valor" etiqueta="Monto (RD$)" inputMode="decimal" defaultValue={paraCampoPesos(Number(valor("minimo_mayor_centavos")))} ayuda="Por debajo, el negocio paga al detalle." />)}
       {uno("existencia_baja", "Aviso de pocas unidades", <EntradaLista opciones={MINIMOS} name="valor" etiqueta="Mostrar «Quedan pocas» desde" inputMode="numeric" defaultValue={String(valor("existencia_baja"))} />)}
       {uno("envio_itbis", "ITBIS del envío", <Casilla name="valor" etiqueta="El precio del envío incluye ITBIS. Confírmalo con tu contador." defaultChecked={valor("envio_itbis") === true} />)}
-      <Seccion titulo="Mensajería"><Lista><li><Link href="/admin/configuracion/juyendo" className="flex min-h-14 items-center justify-between gap-3 px-4 hover:bg-suave">Juyendo: conexión y puntos de recogida</Link></li></Lista></Seccion>
-      <Seccion titulo="Textos de ayuda"><Lista>{leer(h).map((p) => <li key={p.slug}><Link href={`/admin/configuracion/ayuda/${p.slug}`} className="flex min-h-14 items-center justify-between gap-3 px-4 hover:bg-suave">{p.title}{p.is_draft && <Etiqueta>BORRADOR</Etiqueta>}</Link></li>)}</Lista></Seccion>
+      <Seccion titulo="Mensajería" className="2xl:col-span-2"><Lista><li><Link href="/admin/configuracion/juyendo" className="flex min-h-14 items-center justify-between gap-3 px-4 hover:bg-suave">Juyendo: conexión y puntos de recogida</Link></li></Lista></Seccion>
+      </div>
+      </Columnas>
+      <Seccion titulo="Textos de ayuda">
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{leer(h).map((p) => <li key={p.slug}><Link href={`/admin/configuracion/ayuda/${p.slug}`} className="flex h-full min-h-14 items-center justify-between gap-3 rounded-2xl border border-borde px-4 py-2 hover:bg-suave">{p.title}{p.is_draft && <Etiqueta>BORRADOR</Etiqueta>}</Link></li>)}</ul>
+      </Seccion>
     </div>
   );
 }

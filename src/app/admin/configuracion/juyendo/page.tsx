@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { guardarRecogida, guardarTienda } from "@/acciones/panel/juyendo";
-import { Casilla, Encabezado, Entrada, Seccion } from "@/components/admin/campos";
+import { Casilla, Columnas, Encabezado, Entrada, Seccion } from "@/components/admin/campos";
 import { CamposRecogida } from "@/components/admin/campos-recogida";
 import { FormAccion } from "@/components/admin/formulario";
 import { Aviso, Etiqueta } from "@/components/ui/basicos";
@@ -27,8 +27,10 @@ export default async function Juyendo() {
   const perfiles = leer(await clienteSecreto().from("profiles").select("full_name, phone").in("id", leer(admins).map((a) => a.user_id)).order("full_name"));
   const personas = [...new Map(perfiles.filter((x) => x.full_name.trim().length > 1).map((x) => [x.full_name, { valor: x.full_name, detalle: x.phone ? telefono(x.phone) : undefined, telefono: x.phone ?? "" }])).values()];
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Encabezado volver={{ href: "/admin/configuracion", texto: "Configuración" }} titulo="Juyendo" />
+      <Columnas>
+      <div className="space-y-6">
       <Seccion titulo={<span className="flex flex-wrap items-center gap-2">Conexión{conectado && enPruebas() && <Etiqueta tono="amarillo">PRUEBA</Etiqueta>}</span>}>
         {!saldo ? <Aviso>Juyendo no está conectado. Falta <strong>JUYENDO_TOKEN</strong> en Vercel.</Aviso>
           : "mensaje" in saldo ? <Aviso tipo="error">{saldo.mensaje}</Aviso>
@@ -36,6 +38,11 @@ export default async function Juyendo() {
               <p className="text-[15px]">Saldo disponible: <strong>{dinero(saldo.disponible)}</strong></p>
               {(saldo.bajo || !saldo.permite) && !enPruebas() && <Aviso tipo="error">Tu saldo está bajo. Recárgalo en Juyendo para seguir enviando.</Aviso>}</>}
       </Seccion>
+      <Seccion titulo="Avisos de estado">
+        {avisos ? <Aviso tipo="exito">El secreto está puesto. Los pedidos cambian de estado cuando Juyendo avisa.</Aviso> : <Aviso>Falta <strong>JUYENDO_WEBHOOK_SECRET</strong> en Vercel. Mientras tanto, usa «Actualizar estado» en cada pedido.</Aviso>}
+        <p className="text-[15px]">Dirección para el webhook en Juyendo: <strong className="break-all">{SITIO}/api/juyendo</strong></p>
+      </Seccion>
+      </div>
       <Seccion titulo="Envíos en la tienda">
         <FormAccion accion={guardarTienda} boton="Guardar">
           <Casilla name="activo" defaultChecked={t.activo === true} etiqueta="Cobrar los envíos con la tarifa de Juyendo, en todo el país" />
@@ -53,10 +60,8 @@ export default async function Juyendo() {
           </fieldset>
         </FormAccion>
       </Seccion>
-      <Seccion titulo="Avisos de estado">
-        {avisos ? <Aviso tipo="exito">El secreto está puesto. Los pedidos cambian de estado cuando Juyendo avisa.</Aviso> : <Aviso>Falta <strong>JUYENDO_WEBHOOK_SECRET</strong> en Vercel. Mientras tanto, usa «Actualizar estado» en cada pedido.</Aviso>}
-        <p className="text-[15px]">Dirección para el webhook en Juyendo: <strong className="break-all">{SITIO}/api/juyendo</strong></p>
-      </Seccion>
+      </Columnas>
+      <Columnas>
       {bodegas.map((b) => {
         const p = por.get(b.id);
         return (
@@ -69,6 +74,7 @@ export default async function Juyendo() {
           </Seccion>
         );
       })}
+      </Columnas>
     </div>
   );
 }

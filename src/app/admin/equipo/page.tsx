@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { agregarEquipo, cambiarEquipo } from "@/acciones/panel/ajustes";
-import { Casilla, Encabezado, Entrada, Seccion, Selector } from "@/components/admin/campos";
+import { Casilla, Columnas, Encabezado, Entrada, Seccion, Selector } from "@/components/admin/campos";
 import { FormAccion } from "@/components/admin/formulario";
 import { almacenes, leer, nombres } from "@/lib/admin";
 import { exigirRol } from "@/lib/auth";
@@ -22,8 +22,9 @@ export default async function Equipo() {
     </div>
   );
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Encabezado titulo="Equipo y roles" />
+      <Columnas>
       <Seccion titulo="Agregar a alguien">
         <p className="text-[15px] text-gris">Primero debe crear su cuenta en la tienda. Un administrador ve costos, ganancias y todos los datos de clientes.</p>
         <FormAccion key={filas.length} accion={agregarEquipo} boton="Agregar al equipo" confirmar="Tendrá acceso desde este momento. ¿Continuar?"><Entrada name="correo" etiqueta="Correo de su cuenta" type="email" />{campos()}</FormAccion>
@@ -34,6 +35,7 @@ export default async function Equipo() {
           <FormAccion accion={cambiarEquipo} boton="Guardar acceso" variante="borde" ocultos={{ persona: f.user_id }}>{campos(f.role, f.warehouse_id)}<Casilla name="activo" etiqueta="Tiene acceso" defaultChecked={f.is_active} /></FormAccion>
         </Seccion>
       ))}
+      </Columnas>
     </div>
   );
 }
