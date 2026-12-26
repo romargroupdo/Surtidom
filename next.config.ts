@@ -56,6 +56,9 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=()" },
         ],
       },
+      // El recorte de fotos corre aparte y con su propia política: solo ahí se permite WebAssembly.
+      { source: "/recorte/obrero.mjs", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'" }, { key: "Cache-Control", value: "no-cache" }] },
+      { source: "/recorte/:modelo(.*\\.onnx)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }, // cambia de nombre si cambia
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];
   },

@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { exigirUsuario } from "@/lib/auth";
 import { clienteSesion } from "@/lib/supabase/server";
-import { esquemaDireccionGuardada, estadoInvalido, valoresDe, type EstadoForm } from "@/lib/validacion";
+import { conUbicacion, esquemaDireccionGuardada, estadoInvalido, valoresDe, type EstadoForm } from "@/lib/validacion";
 
 export async function guardarDireccion(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const usuario = await exigirUsuario("/cuenta/direcciones");
-  const r = esquemaDireccionGuardada.safeParse(Object.fromEntries(form));
+  const r = esquemaDireccionGuardada.safeParse(conUbicacion(Object.fromEntries(form)));
   if (!r.success) return estadoInvalido(r.error, form);
   const d = r.data;
   const id = form.get("id");
@@ -19,6 +19,7 @@ export async function guardarDireccion(_: EstadoForm, form: FormData): Promise<E
   const fila = {
     label: d.etiqueta, province_code: municipio.data.province_code, municipality_code: d.municipio, sector: d.sector, street: d.calle,
     house_number: d.numero, reference: d.referencia, phone: d.telefono, latitude: d.latitud ?? null, longitude: d.longitud ?? null,
+    recipient_document: d.documento ?? null, postal_code: d.codigoPostal ?? null,
     ...(d.principal && { is_default: true }),
   };
   const { data, error } = z.uuid().safeParse(id).success

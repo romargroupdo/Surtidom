@@ -11,7 +11,7 @@ import { CENTROS, leerUbicacion } from "@/lib/ubicacion";
 const PIN = '<svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path d="M12 23s8-7.6 8-13.5a8 8 0 1 0-16 0C4 15.4 12 23 12 23Z" fill="#ffd21f" stroke="#15130d" stroke-width="1.6"/><circle cx="12" cy="9.5" r="3" fill="#15130d"/></svg>';
 
 /** Ubicación con pin: se toca el mapa o se arrastra. El campo de texto es lo que se envía y también sirve sin mapa. */
-export function EntradaMapa({ name, etiqueta, inicial, provincia }: { name: string; etiqueta: string; inicial: string; provincia?: string }) {
+export function EntradaMapa({ name, etiqueta, inicial, provincia, invalido }: { invalido?: boolean; name: string; etiqueta: string; inicial: string; provincia?: string }) {
   const caja = useRef<HTMLDivElement>(null), marco = useRef<HTMLDivElement>(null);
   const mapa = useRef<Mapa>(null), pin = useRef<Marker>(null), pintar = useRef<(lat: number, lng: number, centrar?: boolean) => void>(null);
   const [aviso, setAviso] = useState("");
@@ -71,7 +71,7 @@ export function EntradaMapa({ name, etiqueta, inicial, provincia }: { name: stri
   };
   return (
     <div ref={marco} className="space-y-3">
-      <Entrada name={name} etiqueta={etiqueta} defaultValue={inicial} maxLength={2000} autoComplete="off" ayuda="Toca el mapa para poner el pin y arrástralo para ajustar. También puedes pegar los números o un enlace largo de Google Maps."
+      <Entrada aria-invalid={invalido} name={name} etiqueta={etiqueta} defaultValue={inicial} maxLength={2000} autoComplete="off" ayuda="Toca el mapa para poner el pin y arrástralo para ajustar. También puedes pegar los números o un enlace largo de Google Maps."
         onChange={(e) => {
           setAviso("");
           const p = leerUbicacion(e.target.value);

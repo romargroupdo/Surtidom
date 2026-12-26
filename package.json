@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/recorte.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/recorte.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -45,6 +47,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "onnxruntime-web": "1.31.1",
     "pg": "^8.23.1",
     "supabase": "^3.8.0",
     "tailwindcss": "4.3.3",

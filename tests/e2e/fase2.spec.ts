@@ -190,3 +190,13 @@ test("los cuadros destacados se ven completos y se mueven con flechas", async ({
     await page.close();
   }
 });
+
+test("categorías: solo se ofrecen las que tienen productos; las vacías no dan error", async ({ page }) => {
+  await page.goto("/categorias");
+  const lista = page.locator("#contenido");
+  await expect(lista.getByRole("link", { name: "Cables" })).toBeVisible();
+  await expect(lista.getByRole("link", { name: "Plomería" })).toHaveCount(0);
+  expect((await page.goto("/categorias/plomeria"))?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1, name: "Plomería" })).toBeVisible();
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/cat0.png` });
+});

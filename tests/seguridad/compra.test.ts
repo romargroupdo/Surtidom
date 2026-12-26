@@ -301,4 +301,22 @@ describe("existencia y pagos después de comprar", () => {
     expect(ok(await u.persona.db.from("orders").select("id").eq("id", id))).toHaveLength(1);
     expect((await u.persona.db.from("order_item_costs").select("*")).data).toEqual([]);
   });
+  it("con Juyendo cobra la tarifa del servidor en cualquier municipio y no permite pago al recibir", async () => {
+    const carrier = { cents: 29778, min_days: 1, max_days: 4, free_from_cents: null as number | null, detail: { total: 29778 } };
+    const q = async (c: typeof carrier) => ok(await servidor.rpc("checkout_quote", { p_items: items([["cruceA", 1]]), p_municipality: SIN_ZONA, p_sector: "Centro", p_carrier: c })) as unknown as Cotizacion & { zone: { method: string } };
+    const x = await q(carrier);
+    expect(x).toMatchObject({ shipping_cents: 29778, total_cents: x.subtotal_cents + 29778, cod_error: "zona", zone: { method: "juyendo", is_free: false } });
+    expect(await q({ ...carrier, free_from_cents: 1 })).toMatchObject({ shipping_cents: 0, zone: { is_free: true } });
+    const extra = { carrier, recipient_document: "40212345678" };
+    expect(await comprar([["cruceA", 1]], { municipality: SIN_ZONA, extra, total: x.total_cents - 1 })).toEqual({ error: "total_cambio" });
+    expect(await comprar([["cruceA", 1]], { municipality: SIN_ZONA, extra, total: x.total_cents, method: "contra_entrega" })).toEqual({ error: "metodo_no_disponible" });
+    const o = await comprar([["cruceA", 1]], { user: u.persona.id, municipality: SIN_ZONA, extra, total: x.total_cents }) as { id: string };
+    expect(ok(await servidor.from("orders").select("shipping_cents, shipping_method, carrier_quote").eq("id", o.id).single())).toEqual({ shipping_cents: 29778, shipping_method: "juyendo", carrier_quote: { total: 29778 } });
+    expect(ok(await servidor.from("order_recipients").select("document").eq("order_id", o.id).single()).document).toBe("40212345678");
+    // La cédula no se lee desde el navegador, ni siquiera la propia; tampoco se puede escribir.
+    for (const db of [nuevo(publica), u.otra.db, u.persona.db]) {
+      expect((await db.from("order_recipients").select("document").eq("order_id", o.id)).data ?? []).toEqual([]);
+      expect((await db.from("order_recipients").insert({ order_id: o.id, document: "40212345678" })).error?.code).toBe("42501");
+    }
+  });
 });

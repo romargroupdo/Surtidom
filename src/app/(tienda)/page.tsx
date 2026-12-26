@@ -6,11 +6,11 @@ import { IconoCategoria } from "@/components/tienda/iconos";
 import { FilaProductos } from "@/components/tienda/tarjeta-producto";
 import { EstadoVacio, TituloSeccion } from "@/components/ui/basicos";
 import { usuarioActual } from "@/lib/auth";
-import { buscar, categorias } from "@/lib/catalogo";
+import { buscar, categoriasConProductos } from "@/lib/catalogo";
 
 export default async function Inicio() {
   const [lista, nuevos, vendidos, ofertas, combos] = await Promise.all([
-    categorias(),
+    categoriasConProductos(),
     buscar({ orden: "nuevos", limite: 10 }),
     buscar({ orden: "vendidos", limite: 5 }),
     buscar({ solo: "ofertas", limite: 5 }),
@@ -20,7 +20,7 @@ export default async function Inicio() {
     <div className="space-y-8 lg:space-y-12">
       <div className="flex items-center justify-between gap-4 lg:hidden">
         <div className="min-w-0">
-          <p className="text-sm text-gris">Tecnología para tu casa o negocio</p>
+          <p className="text-sm text-gris">Tecnología y ferretería</p>
           <Suspense fallback={<Saludo />}><SaludoUsuario /></Suspense>
         </div>
         <Link href="/buscar" aria-label="Buscar" className="grid size-12 shrink-0 place-items-center rounded-full bg-suave hover:bg-borde">
@@ -30,7 +30,7 @@ export default async function Inicio() {
 
       <CarruselBanners />
 
-      <section className="space-y-4">
+      {lista.length > 0 && <section className="space-y-4">
         <TituloSeccion href="/categorias" enlace="Ver todas">Categorías</TituloSeccion>
         <ul className="sin-barra -mx-4 flex gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-wrap lg:px-0">
           <li className="shrink-0"><Link href="/buscar" className="inline-flex min-h-11 items-center rounded-full bg-tinta px-5 text-[15px] font-medium text-white">Todo</Link></li>
@@ -43,7 +43,7 @@ export default async function Inicio() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       {nuevos.total === 0 && (
         <EstadoVacio icono={PackageOpen} titulo="Estamos preparando el catálogo">Los productos aparecerán aquí cuando estén publicados.</EstadoVacio>

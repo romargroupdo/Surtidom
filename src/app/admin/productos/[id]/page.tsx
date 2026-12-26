@@ -31,7 +31,8 @@ export default async function Producto({ params, searchParams }: PageProps<"/adm
       <Encabezado volver={{ href: "/admin/productos", texto: "Productos" }} titulo={p ? p.nombre : tipo === "combo" ? "Nuevo combo" : "Nuevo producto"}>
         {p?.activo && <BotonEnlace variante="borde" href={`/producto/${p.slug}`}>Ver en la tienda</BotonEnlace>}
       </Encabezado>
-      {s.creado === "1" && <Aviso tipo="exito">Producto creado. Agrega sus fotos{tipo === "simple" && " y registra la existencia en Inventario"}.</Aviso>}
+      {s.creado === "1" && <Aviso tipo="exito">Producto creado.{!p?.fotos.length && " Agrega sus fotos."}{tipo === "simple" && " Registra la existencia en Inventario."}</Aviso>}
+      {s.fotos === "faltan" && <Aviso tipo="error">No subieron todas las fotos. Agrega aquí las que falten.</Aviso>}
       {p && (
         <Seccion titulo="Fotos">
           {p.fotos.length > 0 && (

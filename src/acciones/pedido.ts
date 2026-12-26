@@ -5,14 +5,16 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { comprobarArchivo, permisoSubida } from "@/lib/archivos";
 import { usuarioActual } from "@/lib/auth";
-import { agregarAlCarrito, cotizar, leerCarrito, vaciarCookie, type Cotizacion } from "@/lib/carrito";
+import { agregarAlCarrito, cotizar, cotizarConEnvio, leerCarrito, vaciarCookie, type Cotizacion } from "@/lib/carrito";
+import { ajustesTienda } from "@/lib/juyendo";
 import { ipCliente, permitir } from "@/lib/limite";
 import { metodoListo } from "@/lib/pagos";
 import { claveInvitado, hashClave, pedidoAutorizado } from "@/lib/pedidos";
 import { clientePublico, clienteSecreto, clienteSesion } from "@/lib/supabase/server";
-import { esquemaCotizar, esquemaPedido, type Direccion } from "@/lib/validacion";
+import { esquemaCotizar, esquemaPedido, paraJuyendo, type Direccion } from "@/lib/validacion";
 
 const DEMASIADOS = "Demasiados intentos. Espera unos minutos y prueba otra vez.";
+const SIN_TARIFA = "Juyendo no pudo calcular el envío ahora. Prueba otra vez en unos minutos.";
 const FALLO = "Algo falló de nuestro lado. Prueba otra vez.";
 
 export type RespuestaCotizar = { cotizacion?: Cotizacion; mensaje?: string };
@@ -24,7 +26,8 @@ export async function cotizarPedido(entrada: unknown): Promise<RespuestaCotizar>
   if (!(await permitir("cotizar_ip", ip)) || (r.data.cupon && !(await permitir("cupon_ip", ip)))) return { mensaje: DEMASIADOS };
   const [usuario, items] = await Promise.all([usuarioActual(), leerCarrito()]);
   if (!items.length) return { mensaje: "Tu carrito está vacío." };
-  return { cotizacion: await cotizar(items, usuario?.id ?? null, r.data) };
+  const cotizacion = await cotizar(items, usuario?.id ?? null, r.data);
+  return cotizacion.sinTarifa ? { mensaje: SIN_TARIFA } : { cotizacion };
 }
 
 export type RespuestaPedido = { mensaje?: string; cotizacion?: Cotizacion; irAlCarrito?: boolean };
@@ -49,6 +52,12 @@ export async function crearPedido(_: RespuestaPedido, entrada: unknown): Promise
 
   const [usuario, items] = await Promise.all([usuarioActual(), leerCarrito()]);
   const clave = usuario ? null : claveInvitado(d.clave);
+  const entrega = { ...d.direccion, cupon: d.cupon, telefono: d.contacto.telefono };
+  const conJuyendo = (await ajustesTienda()) !== null;
+  if (conJuyendo && Object.keys(paraJuyendo(d.direccion)).length) return { mensaje: "Falta la cédula o el punto en el mapa. Cámbialo en el paso Dirección." };
+  // Con el carrito vacío puede ser el segundo toque de un pedido que ya se creó: la base lo resuelve.
+  const envio = conJuyendo && items.length ? await cotizarConEnvio(items, usuario?.id ?? null, entrega) : null;
+  if (envio?.cotizacion.sinTarifa) return { mensaje: SIN_TARIFA };
   const { data, error } = await clienteSecreto().rpc("create_order", {
     p: {
       key: d.clave, user_id: usuario?.id ?? null, guest_token_hash: clave && hashClave(clave),
@@ -56,6 +65,7 @@ export async function crearPedido(_: RespuestaPedido, entrada: unknown): Promise
       name: d.contacto.nombre, phone: d.contacto.telefono,
       municipality: d.direccion.municipio, sector: d.direccion.sector, street: d.direccion.calle, house_number: d.direccion.numero,
       reference: d.direccion.referencia, latitude: d.direccion.latitud ?? null, longitude: d.direccion.longitud ?? null,
+      carrier: envio?.transporte ?? null, recipient_document: d.direccion.documento ?? null, postal_code: d.direccion.codigoPostal ?? null,
       method: d.metodo, coupon: d.cupon || null, expected_total: d.totalVisto,
       fiscal_requested: d.fiscal?.tipo ?? null, fiscal_tax_id: d.fiscal?.documento ?? null, fiscal_name: d.fiscal?.razon ?? null,
     },
@@ -68,26 +78,26 @@ export async function crearPedido(_: RespuestaPedido, entrada: unknown): Promise
     }
     if (error.message === "clave_usada") refresh(); // la página entrega una clave nueva
     const cotizacion = items.length
-      ? await cotizar(items, usuario?.id ?? null, { ...d.direccion, cupon: d.cupon, telefono: d.contacto.telefono }).catch(() => undefined)
+      ? await cotizar(items, usuario?.id ?? null, entrega).catch(() => undefined)
       : undefined;
     return { ...conocido, cotizacion };
   }
   const pedido = data as { number: string; created: boolean };
-  if (usuario && pedido.created && d.guardarDireccion) await guardarDireccionUsada(usuario.id, d.direccion, d.contacto.telefono);
+  if (usuario && pedido.created && d.guardarDireccion) await guardarDireccionUsada(usuario.id, d.direccion, d.contacto.telefono, d.direccionId);
   if (!usuario) await vaciarCookie();
   redirect(`/pedidos/${pedido.number}?nuevo=1${clave ? `&clave=${clave}` : ""}`);
 }
 
 /** El pedido ya existe: si esto falla, no se le muestra un error de compra al cliente. */
-async function guardarDireccionUsada(usuarioId: string, d: Direccion, telefono: string) {
+async function guardarDireccionUsada(usuarioId: string, d: Direccion, telefono: string, id: string | null) {
   const db = await clienteSesion();
   const { data } = await db.from("municipalities").select("province_code").eq("code", d.municipio).single();
-  const { error } = data
-    ? await db.from("addresses").insert({
-        user_id: usuarioId, province_code: data.province_code, municipality_code: d.municipio, sector: d.sector, street: d.calle,
-        house_number: d.numero, reference: d.referencia, phone: telefono, latitude: d.latitud, longitude: d.longitud,
-      })
-    : { error: { message: "municipio" } };
+  if (!data) return console.error("Guardar dirección usada: municipio");
+  const fila = {
+    user_id: usuarioId, province_code: data.province_code, municipality_code: d.municipio, sector: d.sector, street: d.calle, house_number: d.numero, reference: d.referencia,
+    phone: telefono, latitude: d.latitud, longitude: d.longitud, recipient_document: d.documento, postal_code: d.codigoPostal,
+  };
+  const { error } = id ? await db.from("addresses").update(fila).eq("id", id).eq("user_id", usuarioId) : await db.from("addresses").insert(fila);
   if (error) console.error("Guardar dirección usada", error.message);
 }
 

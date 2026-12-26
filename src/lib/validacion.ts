@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { leerUbicacion } from "@/lib/ubicacion";
 
 const soloDigitos = (v: unknown) => (typeof v === "string" ? v.replace(/\D/g, "") : v);
 const texto = (min: number, max: number, mensaje: string) => z.string().trim().min(min, mensaje).max(max, `Máximo ${max} caracteres`);
@@ -56,6 +57,11 @@ export type Solicitud = z.infer<typeof esquemaSolicitud>;
 
 export const esquemaContacto = esquemaPerfil;
 
+/** Cédula de 11 dígitos o pasaporte. */
+export const documento = z.string("Escribe la cédula o el pasaporte").transform((v) => v.replace(/[\s-]/g, "").toUpperCase())
+  .refine((v) => (/^\d+$/.test(v) ? v.length === 11 : /^[A-Z0-9]{5,20}$/.test(v)), "La cédula lleva 11 dígitos. Si es pasaporte, escribe sus letras y números");
+const opcional = <T extends z.ZodType>(t: T) => z.preprocess((v) => (typeof v === "string" && !v.trim() ? undefined : v ?? undefined), t.optional());
+
 const coordenada = (min: number, max: number) =>
   z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().min(min).max(max).optional());
 const direccion = z.object({
@@ -67,10 +73,20 @@ const direccion = z.object({
   // Límites aproximados del país: evita guardar una ubicación de otro lugar.
   latitud: coordenada(17, 20.5),
   longitud: coordenada(-72.5, -68),
+  documento: opcional(documento),
+  codigoPostal: opcional(z.string().trim().regex(/^\d{5}$/, "El código postal lleva 5 números")),
 });
+/** El mapa entrega un solo texto con las dos coordenadas. */
+export function conUbicacion<T extends object>(d: T) {
+  const u = "ubicacion" in d && typeof d.ubicacion === "string" ? leerUbicacion(d.ubicacion) : null;
+  return u ? { ...d, latitud: u.lat, longitud: u.lng } : d;
+}
 const ubicacionCompleta = (d: { latitud?: number; longitud?: number }) => (d.latitud === undefined) === (d.longitud === undefined);
 const sinUbicacion = { path: ["latitud"], message: "La ubicación no es válida" };
 export const esquemaDireccion = direccion.refine(ubicacionCompleta, sinUbicacion);
+/** Juyendo exige además la cédula o el pasaporte y el punto en el mapa. */
+export const paraJuyendo = (d: { documento?: string; latitud?: number }) =>
+  ({ ...(!d.documento && { documento: "Escribe la cédula o el pasaporte" }), ...(d.latitud === undefined && { latitud: "Toca el mapa para marcar dónde se entrega" }) }) as Record<string, string>;
 export const esquemaDireccionGuardada = direccion
   .extend({ etiqueta: texto(1, 40, "Ponle un nombre, como Casa"), telefono: telefonoRD, principal: z.preprocess((v) => v === "on", z.boolean()) })
   .refine(ubicacionCompleta, sinUbicacion);
@@ -96,6 +112,8 @@ export const esquemaPedido = z.object({
   contacto: esquemaContacto,
   direccion: esquemaDireccion,
   guardarDireccion: z.boolean(),
+  /** Dirección guardada a la que le faltaban datos: se completa en vez de duplicarla. */
+  direccionId: z.uuid().nullable().default(null),
   metodo: z.enum(["transferencia", "contra_entrega", "tarjeta"]),
   cupon,
   fiscal: esquemaFiscal.nullable(),

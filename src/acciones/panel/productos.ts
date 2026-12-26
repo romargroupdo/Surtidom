@@ -1,7 +1,6 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { leer, mensajeDe, operar, type Resultado } from "@/lib/admin";
 import { comprobarArchivo, permisoSubida, RUTA_IMAGEN } from "@/lib/archivos";
@@ -11,7 +10,7 @@ import { productosPorSlug } from "@/lib/producto-panel";
 import { clienteSesion } from "@/lib/supabase/server";
 import { aFilaProducto, aSlug, casilla, entero, esquemaId, esquemaProducto, texto, vacio } from "@/lib/validacion-panel";
 
-export async function guardarProducto(entrada: unknown, sigueEjemplo: boolean): Promise<Resultado> {
+export async function guardarProducto(entrada: unknown, sigueEjemplo: boolean): Promise<Resultado & { creado?: string }> {
   let creado = "";
   const r = await operar(["admin"], esquemaProducto, entrada, async (p, db) => {
     let slug = aSlug(p.nombre) || "producto";
@@ -25,14 +24,15 @@ export async function guardarProducto(entrada: unknown, sigueEjemplo: boolean): 
     if (!p.id) creado = hecho.data;
     else if (!sigueEjemplo) return db.from("products").update({ is_example: false }).eq("id", p.id);
   }, "Producto guardado.", ["productos"]);
-  if (r.ok && creado) redirect(`/admin/productos/${creado}?creado=1`);
-  return r;
+  // La pantalla sube las fotos antes de pasar a la ficha.
+  return r.ok && creado ? { ...r, creado } : r;
 }
 
-export async function prepararFoto(producto: string) {
+const EXTENSION = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
+export async function prepararFoto(producto: string, tipo: string) {
   await exigirRol("admin");
-  if (!esquemaId.safeParse(producto).success) return { mensaje: "Vuelve a cargar la página." };
-  return (await permisoSubida("productos", producto, "jpg")) ?? { mensaje: "No se pudo preparar la foto. Prueba otra vez." };
+  if (!esquemaId.safeParse(producto).success || !Object.hasOwn(EXTENSION, tipo)) return { mensaje: "Vuelve a cargar la página." };
+  return (await permisoSubida("productos", producto, EXTENSION[tipo as keyof typeof EXTENSION])) ?? { mensaje: "No se pudo preparar la foto. Prueba otra vez." };
 }
 export const guardarFoto = async (producto: string, ruta: string, alt: string, variante: string) =>
   operar(["admin"], z.object({ producto: esquemaId, ruta: z.string(), alt: z.string().trim().max(160), variante: vacio(esquemaId) }), { producto, ruta, alt, variante }, async (d, db) => {
@@ -98,7 +98,7 @@ export async function importarCsv(textoCsv: string): Promise<{ guardados: number
   const errores: string[] = [];
   let guardados = 0;
   for (const p of r.productos) {
-    const hecho = await db.rpc("save_product", { p: aFilaProducto(p.datos, p.slug) });
+    const hecho = await db.rpc("save_product", { p: aFilaProducto(p.datos, p.slug, false) });
     if (hecho.error) {
       errores.push(`${p.nombre}: ${mensajeDe(hecho.error)}`);
       continue;

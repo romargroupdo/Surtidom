@@ -195,7 +195,7 @@ test("cuenta: conserva el carrito al entrar, paga al recibir, guarda la direcci�
   const { email, id } = await crearCuenta();
   await agregar(page, "cargador-usb-c-45w-doble", 2);
   await entrar(page, email, "/pagar");
-  await seguir(page); // nombre y teléfono ya vienen de la cuenta
+  // nombre y teléfono ya vienen de la cuenta: abre en la dirección
   await direccion(page, "La Vega", "La Vega");
   await seguir(page);
   await seguir(page);

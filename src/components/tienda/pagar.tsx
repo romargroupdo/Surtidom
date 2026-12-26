@@ -16,7 +16,7 @@ import type { Cobertura } from "@/lib/catalogo";
 import type { DireccionGuardada } from "@/lib/direcciones";
 import { dinero, METODO_ENVIO, plazo, telefono } from "@/lib/formato";
 import { urlArchivo } from "@/lib/sitio";
-import { esquemaContacto, esquemaDireccion, esquemaFiscal, TIPOS_FISCALES, type Direccion } from "@/lib/validacion";
+import { conUbicacion, esquemaContacto, esquemaDireccion, esquemaFiscal, paraJuyendo, TIPOS_FISCALES, type Direccion } from "@/lib/validacion";
 
 type Props = {
   /** Nueva en cada carga: evita que dos toques creen dos pedidos. */
@@ -27,6 +27,8 @@ type Props = {
   direcciones: DireccionGuardada[];
   municipio: string;
   cobertura: Cobertura;
+  /** El envío lo hace y lo cobra Juyendo: pide sus datos y muestra su desglose. */
+  juyendo: boolean;
   whatsapp: string | null;
   metodos: { codigo: string; nombre: string; descripcion: string }[];
   lineas: LineaCarrito[];
@@ -39,10 +41,11 @@ const textoDireccion = (d: Direccion, zonas: Cobertura) =>
   `${d.calle} ${d.numero}, ${d.sector}, ${zonas.flatMap((p) => p.municipios).find((m) => m.codigo === d.municipio)?.nombre ?? ""}`;
 
 export function Pagar(p: Props) {
-  const [paso, setPaso] = useState(0);
+  const [paso, setPaso] = useState(p.contacto.nombre && p.contacto.telefono ? 1 : 0); // con cuenta ya se saben los datos
   const [contacto, setContacto] = useState(p.contacto);
   const [direccion, setDireccion] = useState<Direccion | null>(null);
   const [guardar, setGuardar] = useState(true);
+  const [porCompletar, setPorCompletar] = useState<string | null>(null);
   const [elegida, setElegida] = useState(p.direcciones[0]?.id ?? "nueva");
   const [q, setQ] = useState<Cotizacion | null>(null);
   const [metodo, setMetodo] = useState("");
@@ -83,6 +86,7 @@ export function Pagar(p: Props) {
     setAviso(null);
     setPaso(n);
   };
+  const faltan = (d: DireccionGuardada) => p.juyendo && Object.keys(paraJuyendo(d)).length > 0;
   const enviar = (fn: (f: FormData) => void) => (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     fn(new FormData(e.currentTarget));
@@ -96,12 +100,15 @@ export function Pagar(p: Props) {
   }
   function pasoDireccion(f: FormData) {
     const guardada = p.direcciones.find((d) => d.id === elegida);
-    const r = esquemaDireccion.safeParse(guardada ?? { municipio: "", ...Object.fromEntries(f) });
-    if (!r.success) return setErrores(erroresDe(r.error));
+    const completa = guardada && !faltan(guardada);
+    const r = esquemaDireccion.safeParse(completa ? guardada : conUbicacion({ municipio: "", ...Object.fromEntries(f) }));
+    const falta = p.juyendo ? paraJuyendo(completa ? guardada : conUbicacion(Object.fromEntries(f))) : {};
+    if (!r.success || Object.keys(falta).length) return setErrores({ ...falta, ...(!r.success && erroresDe(r.error)) });
     setErrores({});
     setAviso(null);
     setDireccion(r.data);
-    setGuardar(!guardada && f.get("guardar") === "on");
+    setGuardar(!completa && f.get("guardar") === "on");
+    setPorCompletar(guardada && !completa ? guardada.id : null);
     cargar(async () => {
       const x = await cotizarPedido({ municipio: r.data.municipio, sector: r.data.sector, telefono: contacto.telefono, cupon });
       if (!x.cotizacion) return setAviso(x.mensaje);
@@ -131,12 +138,14 @@ export function Pagar(p: Props) {
       fiscal = r.data;
     }
     setErrores({});
-    startTransition(() => confirmar({ clave: p.clave, contacto, direccion, guardarDireccion: guardar, metodo, cupon, fiscal, totalVisto: q!.total }));
+    startTransition(() => confirmar({ clave: p.clave, contacto, direccion, guardarDireccion: guardar, direccionId: porCompletar, metodo, cupon, fiscal, totalVisto: q!.total }));
   }
 
   const siguiente = (texto = "Continuar") => (
     <BotonEnviar disabled={cargando} className="w-full sm:w-auto sm:min-w-52">{cargando && <LoaderCircle aria-hidden className="size-5 animate-spin" />}{texto}</BotonEnviar>
   );
+  const guardadaElegida = p.direcciones.find((d) => d.id === elegida), incompleta = guardadaElegida && faltan(guardadaElegida);
+  const escrita = direccion ?? (incompleta ? guardadaElegida : null);
   const elegido = p.metodos.find((m) => m.codigo === metodo);
   const noDisponible = (codigo: string) => (codigo === "contra_entrega" ? q?.sinPagoAlRecibir : null);
   const opcion = "flex cursor-pointer gap-3 rounded-2xl border p-4 has-checked:border-tinta has-checked:bg-suave has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta";
@@ -164,7 +173,7 @@ export function Pagar(p: Props) {
             {p.direcciones.map((d) => (
               <label key={d.id} className={cx(opcion, "border-borde")}>
                 <input type="radio" name="guardada" checked={elegida === d.id} onChange={() => setElegida(d.id)} className="mt-1 size-5 shrink-0 accent-tinta" />
-                <span className="min-w-0 text-[15px]"><strong className="block">{d.etiqueta}</strong>{d.calle} {d.numero}, {d.sector}, {d.nombreMunicipio}</span>
+                <span className="min-w-0 text-[15px]"><strong className="block">{d.etiqueta}</strong>{d.calle} {d.numero}, {d.sector}, {d.nombreMunicipio}{faltan(d) && <span className="block text-gris">Le faltan datos para el envío.</span>}</span>
               </label>
             ))}
             <label className={cx(opcion, "border-borde")}>
@@ -173,9 +182,9 @@ export function Pagar(p: Props) {
             </label>
           </fieldset>
         )}
-        {elegida === "nueva" && (
+        {(elegida === "nueva" || incompleta) && (
           <>
-            <CamposDireccion cobertura={p.cobertura} errores={errores} inicial={direccion ? { ...direccion, latitud: direccion.latitud?.toString(), longitud: direccion.longitud?.toString() } : { municipio: p.municipio }} />
+            <CamposDireccion key={elegida} juyendo={p.juyendo} cobertura={p.cobertura} errores={errores} inicial={escrita ? { ...escrita, latitud: escrita.latitud?.toString(), longitud: escrita.longitud?.toString() } : { municipio: p.municipio }} />
             {p.conCuenta && <label className="flex min-h-11 items-center gap-3 text-[15px]"><input type="checkbox" name="guardar" defaultChecked={guardar} className="size-5 accent-tinta" /> Guardar esta dirección en mi cuenta</label>}
           </>
         )}
@@ -189,11 +198,19 @@ export function Pagar(p: Props) {
           <div className="flex-1 text-[15px]">
             <p className="font-semibold">{METODO_ENVIO[q.zona.metodo]}</p>
             <p className="text-gris">{plazo(q.zona.min, q.zona.max)}</p>
+            {q.juyendo && <p className="text-gris">Nuestros envíos los hace la empresa Juyendo.</p>}
             {q.recargoPeso > 0 && <p className="text-gris">Incluye {dinero(q.recargoPeso)} de recargo por peso.</p>}
             {!q.zona.gratis && q.zona.gratisDesde !== null && <p className="text-gris">Te faltan {dinero(q.zona.gratisDesde - q.subtotal + q.descuento)} para el envío gratis.</p>}
           </div>
           <p className="font-titulo font-bold">{q.envio ? dinero(q.envio) : "Gratis"}</p>
         </div>
+        {q.juyendo && q.envio > 0 && (
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-2xl bg-suave p-4 text-[15px]">
+            {([["Flete", q.juyendo.flete], ["Seguro del paquete", q.juyendo.seguro], ["ITBIS del envío", q.juyendo.itbis]] as const).map(([t, v]) => <div key={t} className="contents"><dt>{t}</dt><dd className="text-right">{dinero(v)}</dd></div>)}
+            <dt className="font-bold">Total del envío</dt><dd className="text-right font-bold">{dinero(q.juyendo.total)}</dd>
+          </dl>
+        )}
+        {q.juyendo && <p className="text-sm text-gris">Verificamos cada envío antes de entregárselo a Juyendo. Después recibes el número de guía para seguirlo.</p>}
         {siguiente()}
       </form>
     ),

@@ -24,6 +24,6 @@ export async function comprobarArchivo(cubo: Cubo, ruta: string, conPdf = false)
   await archivos.remove([ruta]);
   return "invalido";
 }
-export const RUTA_IMAGEN = (carpeta: string) => new RegExp(`^${carpeta}/[0-9a-f-]{36}\\.(jpg|webp)$`);
+export const RUTA_IMAGEN = (carpeta: string) => new RegExp(`^${carpeta}/[0-9a-f-]{36}\\.(jpg|png|webp)$`);
 export const enlaceTemporal = async (cubo: "entregas" | "comprobantes", ruta: string | null | undefined) =>
   ruta ? ((await clienteSecreto().storage.from(cubo).createSignedUrl(ruta, 300)).data?.signedUrl ?? null) : null;

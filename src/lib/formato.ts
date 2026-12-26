@@ -12,7 +12,7 @@ export const telefono = (t: string) => t.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1-
 export const plazo = (min: number, max: number) =>
   max === 0 ? "Entrega el mismo día" : min === 0 ? `Entrega el mismo día o en ${max} ${max === 1 ? "día" : "días"}` : min === max ? `Entrega en ${min} ${min === 1 ? "día" : "días"}` : `Entrega en ${min} a ${max} días`;
 
-export const METODO_ENVIO = { motorista: "Motorista", moto_app: "Envío en moto", paqueteria: "Paquetería a domicilio" } as const;
+export const METODO_ENVIO = { motorista: "Motorista", moto_app: "Envío en moto", paqueteria: "Paquetería a domicilio", juyendo: "Envío con Juyendo" } as const;
 
 export const ESTADO_PEDIDO = {
   pago_pendiente: "Pago pendiente", recibido: "Recibido", confirmado: "Confirmado", preparando: "Preparando", despachado: "Despachado",

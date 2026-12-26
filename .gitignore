@@ -45,3 +45,6 @@ next-env.d.ts
 /playwright-report/
 /supabase/.temp/
 /supabase/.branches/
+
+# motor del recorte de fotos: lo copia scripts/recorte.mjs
+/public/recorte/ort/

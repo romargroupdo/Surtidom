@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "surtidom",
     short_name: "surtidom",
-    description: "Accesorios de tecnología al detalle y al por mayor.",
+    description: "Tecnología y ferretería al detalle y al por mayor.",
     lang: "es-DO",
     start_url: "/",
     scope: "/",

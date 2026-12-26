@@ -31,7 +31,7 @@ export default async function Hoja({ params }: PageProps<"/admin/pedidos/[numero
           <div>{destino}</div>
           <div className="space-y-1">
             <p>Sale de: <strong>{o.warehouses?.name}</strong></p>
-            <p>Envío: {METODO_ENVIO[o.shipping_method]}{o.envio?.carrier_name && `, ${o.envio.carrier_name}`}</p>
+            <p>Envío: {METODO_ENVIO[o.shipping_method]}{o.envio?.carrier_name && o.shipping_method !== "juyendo" && `, ${o.envio.carrier_name}`}</p>
             {o.envio?.tracking_number && <p className="break-all">Guía: {o.envio.tracking_number}</p>}
             {o.courier_id && <p>Repartidor: {o.personas.get(o.courier_id)}</p>}
             <p>Pago: {METODO_PAGO[o.pago.method_code]}</p>

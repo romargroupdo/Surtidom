@@ -38,6 +38,7 @@ const MENSAJES: Record<string, string> = {
   juyendo_estado: "Confirma el pedido antes de enviarlo con Juyendo.",
   juyendo_traslado: "Falta recibir el traslado antes de enviarlo.",
   juyendo_no_cobra: "Juyendo no cobra al entregar. Usa tu repartidor para los pedidos de pago al recibir.",
+  juyendo_falta_aceptar: "Un administrador tiene que verificar y aceptar el envío con Juyendo antes de despacharlo.",
   juyendo_cancela_primero: "Este pedido tiene un envío en Juyendo. Cancélalo primero en «Envío con Juyendo».",
   variante_ajena: "Una variante es de otro producto. Vuelve a cargar la página.",
 };

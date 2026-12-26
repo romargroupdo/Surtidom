@@ -5,9 +5,11 @@ import { usuarioActual, type Usuario } from "@/lib/auth";
 import { codificarCarrito, decodificarCarrito, MAX_ARTICULOS, sumar, type ItemCarrito } from "@/lib/carrito-cookie";
 import { cobertura, datosMayorDe } from "@/lib/catalogo";
 import { dinero } from "@/lib/formato";
+import { ajustesTienda, tarifaDeCompra, type Tarifa } from "@/lib/juyendo";
+import { armarPaquete, type Bulto } from "@/lib/juyendo-datos";
 import { siguienteAhorro, type Regla } from "@/lib/precios";
 import { clientePublico, clienteSecreto, clienteSesion } from "@/lib/supabase/server";
-import type { Enums } from "@/lib/supabase/types";
+import type { Enums, Json } from "@/lib/supabase/types";
 
 const COOKIE = "carrito";
 const COOKIE_ENTREGA = "entrega";
@@ -104,6 +106,10 @@ export type Cotizacion = {
   subtotal: number; descuento: number; envio: number; recargoPeso: number; itbis: number; total: number;
   alMayor: boolean; faltaMayor: number;
   zona: { metodo: Enums<"shipping_method">; min: number; max: number; costo: number; gratisDesde: number | null; gratis: boolean } | null;
+  /** Desglose de Juyendo y el paquete estimado. null si la tienda cobra por zonas o aún no hay dirección. */
+  juyendo: (Tarifa & { paquete: Bulto }) | null;
+  /** Juyendo no pudo dar un precio para esta compra. */
+  sinTarifa: boolean;
   cupon: { codigo: string; error: string | null } | null;
   /** null si se puede pagar al recibir; si no, el motivo. */
   sinPagoAlRecibir: string | null;
@@ -120,15 +126,32 @@ type Cruda = {
   shortages: { variant_id: string; available: number }[];
 };
 
-export async function cotizar(items: ItemCarrito[], usuarioId: string | null, d: { municipio?: string; sector?: string; cupon?: string; telefono?: string } = {}): Promise<Cotizacion> {
-  const { data, error } = await clienteSecreto().rpc("checkout_quote", {
-    p_items: items.map((i) => ({ variant_id: i.id, quantity: i.cantidad })),
-    p_user: usuarioId ?? undefined, p_municipality: d.municipio || undefined, p_sector: d.sector || undefined,
-    p_coupon: d.cupon || undefined, p_phone: d.telefono || undefined,
-  });
-  if (error) throw new Error("No se pudo calcular el total", { cause: error });
-  const q = data as unknown as Cruda;
-  return {
+/** Lo que recibe la base para cobrar el envío con Juyendo. Sale del servidor, nunca del navegador. */
+type Transporte = { cents: number; min_days: number; max_days: number; free_from_cents: number | null; detail: Tarifa & { paquete: Bulto } };
+export async function cotizarConEnvio(items: ItemCarrito[], usuarioId: string | null, d: { municipio?: string; sector?: string; cupon?: string; telefono?: string } = {}): Promise<{ cotizacion: Cotizacion; transporte: Transporte | null }> {
+  const ajustes = d.municipio ? await ajustesTienda() : null;
+  const pedir = async (municipio?: string, carrier?: { [k: string]: Json }) => {
+    const { data, error } = await clienteSecreto().rpc("checkout_quote", {
+      p_items: items.map((i) => ({ variant_id: i.id, quantity: i.cantidad })),
+      p_user: usuarioId ?? undefined, p_municipality: municipio, p_sector: d.sector || undefined,
+      p_coupon: d.cupon || undefined, p_phone: d.telefono || undefined, p_carrier: carrier,
+    });
+    if (error) throw new Error("No se pudo calcular el total", { cause: error });
+    return data as unknown as Cruda;
+  };
+  let q = await pedir(ajustes ? undefined : d.municipio || undefined), juyendo: Cotizacion["juyendo"] = null, transporte: Transporte | null = null;
+  if (ajustes && q.lines.length) {
+    // El seguro va sobre lo que paga el cliente por los artículos, igual que al crear el envío.
+    const paquete = armarPaquete(await piezasDe(items), ajustes);
+    const tarifa = paquete && await tarifaDeCompra(paquete, Math.max(q.subtotal_cents - q.discount_cents, 100));
+    if (paquete && tarifa) {
+      juyendo = { ...tarifa, paquete };
+      transporte = { cents: tarifa.total, min_days: ajustes.min, max_days: ajustes.max, free_from_cents: ajustes.gratisDesde ?? null, detail: juyendo };
+      q = await pedir(d.municipio, transporte);
+    }
+  }
+  const cotizacion: Cotizacion = {
+    juyendo, sinTarifa: Boolean(ajustes && q.lines.length && !juyendo),
     lineas: Object.fromEntries(q.lines.map((l) => [l.variant_id, { precio: l.unit_cents, regla: l.rule, total: l.total_cents }])),
     subtotal: q.subtotal_cents, descuento: q.discount_cents, envio: q.shipping_cents, recargoPeso: q.weight_extra_cents,
     itbis: q.itbis_cents, total: q.total_cents, alMayor: q.price_kind === "mayor", faltaMayor: q.missing_for_wholesale_cents,
@@ -145,12 +168,21 @@ export async function cotizar(items: ItemCarrito[], usuarioId: string | null, d:
     },
     sinPagoAlRecibir: q.cod_error && {
       inactivo: "No está disponible por ahora.",
-      zona: "No está disponible en tu zona.",
+      zona: juyendo ? "Juyendo no cobra al entregar." : "No está disponible en tu zona.",
       monto: `Disponible hasta ${dinero(q.cod_max_cents ?? 0)}.`,
       cuenta: "No está disponible para este pedido.",
     }[q.cod_error],
     faltantes: Object.fromEntries(q.shortages.map((s) => [s.variant_id, s.available])),
   };
+  return { cotizacion, transporte };
+}
+export const cotizar = async (...x: Parameters<typeof cotizarConEnvio>) => (await cotizarConEnvio(...x)).cotizacion;
+
+async function piezasDe(items: ItemCarrito[]) {
+  const { data, error } = await clienteSecreto().from("product_variants").select("id, weight_grams, length_cm, width_cm, height_cm").in("id", items.map((i) => i.id));
+  if (error) throw new Error("No se pudieron leer las medidas", { cause: error });
+  const de = new Map(data.map((v) => [v.id, v]));
+  return items.flatMap((i) => { const v = de.get(i.id); return v ? [{ cantidad: i.cantidad, gramos: v.weight_grams, largo: v.length_cm, ancho: v.width_cm, alto: v.height_cm }] : []; });
 }
 
 export type LineaCarrito = {

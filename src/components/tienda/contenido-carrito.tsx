@@ -27,7 +27,7 @@ export async function ContenidoCarrito({ lateral }: { lateral?: boolean }) {
     );
   }
   const q = c.cotizacion;
-  const sinCobertura = Boolean(c.municipio) && !q.zona;
+  const sinCobertura = Boolean(c.municipio) && !q.zona && !q.sinTarifa;
   const avisos = (
     <>
       {c.retirados.length > 0 && (

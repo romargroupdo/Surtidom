@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { guardarProducto } from "@/acciones/panel/productos";
 import { buscarArticulos } from "@/acciones/panel/inventario";
+import { CampoFotos, useFotos } from "@/components/admin/campo-fotos";
 import { Area, Casilla, Entrada, Seccion, Selector } from "@/components/admin/campos";
 import { EntradaLista } from "@/components/admin/entrada-lista";
 import { Ganas } from "@/components/admin/ganas";
@@ -15,20 +17,21 @@ import { aSlug } from "@/lib/validacion-panel";
 import type { ProductoPanel } from "@/lib/producto-panel";
 
 type Escala = Margen & { desde: string };
-type Variante = Margen & { clave: number; id?: string; sku: string; codigo: string; nombre: string; oferta: string; ofertaDesde: string; ofertaHasta: string; costo: string; peso: string; activa: boolean; escalas: Escala[]; piezas: { sku: string; cantidad: string }[] };
+type Variante = Margen & { clave: number; id?: string; sku: string; codigo: string; nombre: string; oferta: string; ofertaDesde: string; ofertaHasta: string; costo: string; peso: string; largo: string; ancho: string; alto: string; activa: boolean; escalas: Escala[]; piezas: { sku: string; cantidad: string }[] };
 type Producto = { nombre: string; categoria: string; marca: string; descripcion: string; garantia: string; itbis: string; destacado: boolean; activo: boolean; minimo: string; porCaja: string; variantes: Variante[] };
 const SIN_PRECIO: Margen = { precio: "", ganancia: "", manda: "precio" };
-const nueva = (clave: number, tipo: string): Variante => ({ clave, sku: "", codigo: "", nombre: "Única", ...SIN_PRECIO, oferta: "", ofertaDesde: "", ofertaHasta: "", costo: "", peso: "0", activa: true, escalas: [{ desde: "1", ...SIN_PRECIO }], piezas: tipo === "combo" ? [{ sku: "", cantidad: "1" }] : [] });
+const nueva = (clave: number, tipo: string): Variante => ({ clave, sku: "", codigo: "", nombre: "Única", ...SIN_PRECIO, oferta: "", ofertaDesde: "", ofertaHasta: "", costo: "", peso: "0", largo: "", ancho: "", alto: "", activa: true, escalas: [{ desde: "1", ...SIN_PRECIO }], piezas: tipo === "combo" ? [{ sku: "", cantidad: "1" }] : [] });
 const piezas = async (q: string) => (await buscarArticulos(q)).map((a) => ({ valor: a.sku, texto: a.nombre, detalle: a.sku }));
 const borrar = "grid size-12 shrink-0 place-items-center self-end rounded-full text-error hover:bg-suave";
 
 export function EditorProducto({ inicial, tipo, categorias, marcas }: { inicial: ProductoPanel | null; tipo: "simple" | "combo"; categorias: { id: string; name: string }[]; marcas: string[] }) {
   const [p, setP] = useState<Producto>(() => inicial
-    ? { ...inicial, itbis: String(inicial.itbis), minimo: String(inicial.minimo), porCaja: String(inicial.porCaja ?? ""), variantes: inicial.variantes.map((v, i) => ({ ...v, ...conPrecio(v.precio, v.costo, String(inicial.itbis)), clave: i, peso: String(v.peso), escalas: v.escalas.map((e) => ({ desde: String(e.desde), ...conPrecio(e.precio, v.costo, String(inicial.itbis)) })), piezas: v.piezas.map((x) => ({ sku: x.sku, cantidad: String(x.cantidad) })) })) }
+    ? { ...inicial, itbis: String(inicial.itbis), minimo: String(inicial.minimo), porCaja: String(inicial.porCaja ?? ""), variantes: inicial.variantes.map((v, i) => ({ ...v, ...conPrecio(v.precio, v.costo, String(inicial.itbis)), clave: i, peso: String(v.peso), largo: String(v.largo ?? ""), ancho: String(v.ancho ?? ""), alto: String(v.alto ?? ""), escalas: v.escalas.map((e) => ({ desde: String(e.desde), ...conPrecio(e.precio, v.costo, String(inicial.itbis)) })), piezas: v.piezas.map((x) => ({ sku: x.sku, cantidad: String(x.cantidad) })) })) }
     : { nombre: "", categoria: "", marca: "", descripcion: "", garantia: "30 días por defecto de fábrica", itbis: "18", destacado: false, activo: false, minimo: "1", porCaja: "", variantes: [nueva(0, tipo)] });
   const [ejemplo, setEjemplo] = useState(inicial?.ejemplo ?? false);
   const [estado, setEstado] = useState<{ ok?: boolean; mensaje?: string }>({});
   const [pendiente, iniciar] = useTransition();
+  const fotos = useFotos(), router = useRouter();
   const poner = (c: Partial<Producto>) => { setP((x) => ({ ...x, ...c })); setEstado({}); };
   const variante = (clave: number, c: Partial<Variante>) => poner({ variantes: p.variantes.map((v) => (v.clave === clave ? { ...v, ...c } : v)) });
   // Un cambio de costo o de ITBIS mueve lo que no se escribió a mano: el precio o la ganancia.
@@ -39,7 +42,12 @@ export function EditorProducto({ inicial, tipo, categorias, marcas }: { inicial:
   const skuDe = (v: Variante) => aSlug(`${p.nombre} ${v.nombre === "Única" ? "" : v.nombre}`).slice(0, 60).replace(/-$/, "").toUpperCase();
   const guardar = () => iniciar(async () => {
     try {
-      setEstado((await guardarProducto({ ...p, id: inicial?.id, tipo, variantes: p.variantes.map((v) => ({ ...v, clave: undefined, escalas: v.escalas.filter((e) => e.precio.trim() || e.ganancia.trim()).map(({ desde, precio }) => ({ desde, precio })) })) }, ejemplo)) ?? {});
+      const r = (await guardarProducto({ ...p, id: inicial?.id, tipo, variantes: p.variantes.map((v) => ({ ...v, clave: undefined, escalas: v.escalas.filter((e) => e.precio.trim() || e.ganancia.trim()).map(({ desde, precio }) => ({ desde, precio })) })) }, ejemplo)) ?? {};
+      if (r.creado) {
+        const problema = await fotos.subir(r.creado, p.nombre);
+        return router.push(`/admin/productos/${r.creado}?creado=1${problema ? "&fotos=faltan" : fotos.listas ? "&fotos=si" : ""}`);
+      }
+      setEstado(r);
     } catch (e) {
       if (e && typeof e === "object" && "digest" in e) throw e;
       setEstado({ mensaje: "No hubo conexión. Prueba otra vez." });
@@ -63,6 +71,7 @@ export function EditorProducto({ inicial, tipo, categorias, marcas }: { inicial:
         <Casilla etiqueta="Destacado en el inicio" checked={p.destacado} onChange={(e) => poner({ destacado: e.target.checked })} />
         {inicial?.ejemplo && <Casilla etiqueta="Sigue siendo EJEMPLO. Quita la marca si ya es un producto real; si no, se borra con los demás ejemplos." checked={ejemplo} onChange={(e) => setEjemplo(e.target.checked)} />}
       </Seccion>
+      {!inicial && <Seccion titulo="Fotos"><CampoFotos fotos={fotos} etiqueta="Agregar fotos" /></Seccion>}
       <Seccion titulo="Venta al por mayor">
         <div className="grid gap-4 sm:grid-cols-2">
           <EntradaLista etiqueta="Cantidad mínima" opciones={CANTIDADES} inputMode="numeric" value={p.minimo} onChange={(e) => minimo(e.target.value)} ayuda="Las variantes del mismo producto suman." />
@@ -74,8 +83,16 @@ export function EditorProducto({ inicial, tipo, categorias, marcas }: { inicial:
           <div className="grid gap-4 sm:grid-cols-2">
             <EntradaLista etiqueta="Variante" opciones={VARIANTES} value={v.nombre} maxLength={80} onChange={(e) => variante(v.clave, { nombre: e.target.value })} ayuda="Color o tamaño. Si solo hay una, deja Única." />
             <EntradaLista etiqueta="SKU" opciones={skuDe(v) ? [{ valor: skuDe(v), detalle: "Sugerido por el nombre" }] : []} ayuda="Tu código para este artículo. No se puede repetir." value={v.sku} maxLength={60} onChange={(e) => variante(v.clave, { sku: e.target.value })} />
-            <EntradaLista etiqueta="Peso (gramos)" opciones={PESOS} inputMode="numeric" value={v.peso} onChange={(e) => variante(v.clave, { peso: e.target.value })} />
           </div>
+          <fieldset><legend className="font-semibold">Peso y medidas para el envío</legend>
+            <p className="mb-3 text-sm text-gris">De una unidad ya empacada. Con esto Juyendo calcula lo que paga el cliente; si falta, se usa el paquete por defecto.</p>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <EntradaLista etiqueta="Peso (gramos)" opciones={PESOS} inputMode="numeric" value={v.peso} onChange={(e) => variante(v.clave, { peso: e.target.value })} />
+              <Entrada etiqueta="Largo (cm)" inputMode="decimal" value={v.largo} onChange={(e) => variante(v.clave, { largo: e.target.value })} />
+              <Entrada etiqueta="Ancho (cm)" inputMode="decimal" value={v.ancho} onChange={(e) => variante(v.clave, { ancho: e.target.value })} />
+              <Entrada etiqueta="Alto (cm)" inputMode="decimal" value={v.alto} onChange={(e) => variante(v.clave, { alto: e.target.value })} />
+            </div>
+          </fieldset>
           <fieldset className="grid gap-4 sm:grid-cols-3"><legend className="mb-3 font-semibold">Costo y precio para clientes finales</legend>
             <Entrada etiqueta="Costo (RD$)" inputMode="decimal" value={v.costo} onChange={(e) => variante(v.clave, recalcular(v, e.target.value, p.itbis))} ayuda="Lo que te cuesta cada unidad. Solo lo ve el administrador." />
             <EntradaLista etiqueta="Ganancia clientes finales (%)" inputMode="decimal" opciones={GANANCIAS} value={v.ganancia} onChange={(e) => variante(v.clave, conGanancia(e.target.value, v, v.costo, p.itbis))} ayuda={v.costo.trim() ? "Sobre el costo. Calcula el precio." : "Escribe primero el costo."} />
@@ -116,9 +133,9 @@ export function EditorProducto({ inicial, tipo, categorias, marcas }: { inicial:
           </div>
         </Seccion>
       ))}
-      <Boton type="button" variante="borde" onClick={() => poner({ variantes: [...p.variantes, { ...nueva(Math.max(...p.variantes.map((v) => v.clave)) + 1, tipo), nombre: "", precio: p.variantes[0].precio, ganancia: p.variantes[0].ganancia, manda: p.variantes[0].manda, costo: p.variantes[0].costo, peso: p.variantes[0].peso, escalas: p.variantes[0].escalas }] })}><Plus aria-hidden className="size-5" /> Agregar variante</Boton>
+      <Boton type="button" variante="borde" onClick={() => poner({ variantes: [...p.variantes, { ...nueva(Math.max(...p.variantes.map((v) => v.clave)) + 1, tipo), nombre: "", precio: p.variantes[0].precio, ganancia: p.variantes[0].ganancia, manda: p.variantes[0].manda, costo: p.variantes[0].costo, peso: p.variantes[0].peso, largo: p.variantes[0].largo, ancho: p.variantes[0].ancho, alto: p.variantes[0].alto, escalas: p.variantes[0].escalas }] })}><Plus aria-hidden className="size-5" /> Agregar variante</Boton>
       {estado.mensaje && <Aviso tipo={estado.ok ? "exito" : "error"}>{estado.mensaje}</Aviso>}
-      <BotonEnviar disabled={pendiente} className="w-full sm:w-auto">{pendiente && <LoaderCircle aria-hidden className="size-5 animate-spin" />}{inicial ? "Guardar producto" : "Crear producto"}</BotonEnviar>
+      <BotonEnviar disabled={pendiente || fotos.ocupada} className="w-full sm:w-auto">{pendiente && <LoaderCircle aria-hidden className="size-5 animate-spin" />}{fotos.ocupada ? "Preparando las fotos" : inicial ? "Guardar producto" : "Crear producto"}</BotonEnviar>
     </form>
   );
 }

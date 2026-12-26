@@ -1,0 +1,4 @@
+isnet-1.onnx: modelo ISNet (DIS, "general use", licencia Apache-2.0) tomado de github.com/danielgatis/rembg (MIT).
+Origen: isnet-general-use.onnx, sha256 60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a.
+Cambio: pesos de las convoluciones guardados en 8 bits por canal; el calculo sigue en decimales.
+La carpeta ort/ la crea scripts/recorte.mjs desde onnxruntime-web (MIT) y no va en git.

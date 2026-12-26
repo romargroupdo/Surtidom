@@ -27,7 +27,7 @@ export function EntregaEstimada({ cobertura, whatsapp, inicial = "", alElegir }:
             <div>
               <p className="font-semibold">{plazo(m.zona.min, m.zona.max)}</p>
               <p className="text-gris">
-                Envío: {dinero(m.zona.costo)}.{m.zona.gratisDesde !== null && ` Gratis desde ${dinero(m.zona.gratisDesde)}.`}
+                {m.zona.costo === null ? "Envío con Juyendo. El costo se calcula en el pago, según lo que compres." : `Envío: ${dinero(m.zona.costo)}.`}{m.zona.gratisDesde !== null && ` Gratis desde ${dinero(m.zona.gratisDesde)}.`}
               </p>
               {m.zona.alRecibir && <p className="text-gris">Puedes pagar al recibir.</p>}
               {m.porSector && <p className="text-gris">El costo puede cambiar según tu sector.</p>}

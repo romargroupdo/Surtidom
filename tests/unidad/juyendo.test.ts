@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { articulosDe, camposDocumento, documento, esquemaEnvio, esquemaPaquete, firmaValida, motivoDe, soloNecesario } from "@/lib/juyendo-datos";
+import { armarPaquete, articulosDe, camposDocumento, documento, esquemaEnvio, esquemaPaquete, firmaValida, motivoDe, soloNecesario } from "@/lib/juyendo-datos";
+import { readdirSync, readFileSync } from "node:fs";
 import { CENTROS, leerUbicacion } from "@/lib/ubicacion";
 
 describe("firma de los avisos", () => {
@@ -49,4 +50,28 @@ describe("datos del envío", () => {
     expect(JSON.stringify(soloNecesario(e))).not.toMatch(/40212345678|JVBER/);
     expect(motivoDe(e)).toBe("No estaba");
   });
+});
+
+describe("paquete estimado de una compra", () => {
+  const base = { peso: 0.5, largo: 20, ancho: 15, alto: 10 };
+  const p = (cantidad: number, gramos: number, l: number | null = null, a: number | null = null, h: number | null = null) => ({ cantidad, gramos, largo: l, ancho: a, alto: h });
+  it("una unidad conserva sus medidas, sin importar el orden", () => expect(armarPaquete([p(1, 1000, 10, 30, 20)], base)).toEqual({ peso: 1, largo: 30, ancho: 20, alto: 10 }));
+  it("sin peso o sin medidas usa el paquete por defecto", () => expect(armarPaquete([p(1, 0)], base)).toEqual(base));
+  it("nunca cobra de menos volumen ni peso, ni deja fuera la pieza más larga", () => {
+    const b = armarPaquete([p(7, 333, 100, 5, 4), p(3, 50, 12, 12, 12)], base)!;
+    expect(b.largo * b.ancho * b.alto).toBeGreaterThanOrEqual(7 * 2000 + 3 * 1728);
+    expect([b.largo, b.ancho, b.alto]).toEqual([100, 13.9, 13.9]);
+    expect(b.peso).toBe(2.49);
+  });
+  it("avisa cuando Juyendo no lo admite", () => { expect(armarPaquete([p(600, 1000)], base)).toBeNull(); expect(armarPaquete([], base)).toBeNull(); });
+});
+it("cada municipio tiene su lista de sectores, sin repetidos ni nombres que la base rechace", () => {
+  const archivos = readdirSync("public/sectores");
+  expect(archivos).toHaveLength(155);
+  for (const a of archivos) {
+    const l = JSON.parse(readFileSync(`public/sectores/${a}`, "utf8")) as string[];
+    expect(l.length, a).toBeGreaterThan(10);
+    expect(new Set(l).size, a).toBe(l.length);
+    expect(l.every((x) => x.length >= 2 && x.length <= 80), a).toBe(true);
+  }
 });

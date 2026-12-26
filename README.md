@@ -142,4 +142,10 @@ Ninguna función queda abierta al navegador por defecto. Si creas una, otórgale
 
 Fuente: Oficina Nacional de Estadística (ONE), distribuida por OCHA en [HDX, COD-AB](https://data.humdata.org/dataset/cod-ab-dom), licencia CC BY-IGO. Consultada el 24 de diciembre de 2026.
 
+Los sectores de cada municipio (`public/sectores/`) salen de la [División Territorial 2021 de la ONE](https://indotel.gob.do/wp-content/uploads/2022/09/division-territorial-2021.pdf): secciones, barrios, parajes y sub-barrios. Consultada el 26 de diciembre de 2026. San Víctor, Matanzas y Baitoa, municipios nuevos, van con Moca, Baní y Santiago. Si un sector falta, el cliente lo escribe.
+
+## Envíos con Juyendo
+
+En Configuración, Juyendo se activa cobrar el envío con su tarifa. El servidor arma un paquete estimado con el peso y las medidas de lo comprado, pide el precio y lo cobra con la compra. El navegador nunca envía ese monto. El envío se crea en Juyendo solo cuando un administrador lo verifica y lo acepta en el pedido. La cédula de quien recibe queda en `order_recipients`, que solo lee un administrador, y en las direcciones guardadas de su dueño.
+
 Contiene 31 provincias, el Distrito Nacional y 155 municipios, con límites publicados en 2017. **No incluye municipios creados después**, como La Victoria (Ley 15-24 de 2024, según prensa). Hay que confirmarlos con la ONE y agregarlos en una migración nueva.

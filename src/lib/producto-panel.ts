@@ -6,7 +6,7 @@ import { paraCampoFecha, paraCampoPesos } from "@/lib/validacion-panel";
 type Db = Awaited<ReturnType<typeof clienteSesion>>;
 const CAMPOS = `id, slug, name, type, category_id, description, warranty, itbis_rate, is_featured, is_active, is_example, brands(name), wholesale_rules(min_quantity, sale_unit, units_per_box),
   product_images(id, variant_id, storage_path, alt, sort_order),
-  product_variants(id, sku, barcode, name, price_cents, offer_cents, offer_starts_at, offer_ends_at, weight_grams, is_active, sort_order, variant_costs(cost_cents), price_tiers(min_quantity, price_cents),
+  product_variants(id, sku, barcode, name, price_cents, offer_cents, offer_starts_at, offer_ends_at, weight_grams, length_cm, width_cm, height_cm, is_active, sort_order, variant_costs(cost_cents), price_tiers(min_quantity, price_cents),
     bundle_items!bundle_items_bundle_variant_id_fkey(quantity, component:product_variants!bundle_items_component_variant_id_fkey(sku)))` as const;
 
 async function consultar(db: Db, columna: "id" | "slug", valores: string[]) {
@@ -17,7 +17,7 @@ async function consultar(db: Db, columna: "id" | "slug", valores: string[]) {
     fotos: p.product_images.toSorted((a, b) => a.sort_order - b.sort_order),
     variantes: p.product_variants.toSorted((a, b) => a.sort_order - b.sort_order).map((v) => ({
       id: v.id, sku: v.sku, codigo: v.barcode ?? "", nombre: v.name, precio: paraCampoPesos(v.price_cents), oferta: paraCampoPesos(v.offer_cents), ofertaDesde: paraCampoFecha(v.offer_starts_at), ofertaHasta: paraCampoFecha(v.offer_ends_at),
-      costo: paraCampoPesos(v.variant_costs?.cost_cents), peso: v.weight_grams, activa: v.is_active,
+      costo: paraCampoPesos(v.variant_costs?.cost_cents), peso: v.weight_grams, largo: v.length_cm, ancho: v.width_cm, alto: v.height_cm, activa: v.is_active,
       escalas: v.price_tiers.toSorted((a, b) => a.min_quantity - b.min_quantity).map((e) => ({ desde: e.min_quantity, precio: paraCampoPesos(e.price_cents) })),
       piezas: v.bundle_items.map((b) => ({ sku: b.component?.sku ?? "", cantidad: b.quantity })),
     })),

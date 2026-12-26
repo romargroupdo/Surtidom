@@ -105,7 +105,7 @@ const filas = async (consulta: PromiseLike<{ data: unknown[] | null; error: { co
 describe("estructura", () => {
   it("todas las tablas públicas tienen RLS", async () => {
     const r = await pg.query("select count(*)::int total, count(*) filter (where not c.relrowsecurity)::int sin_rls from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r','p')");
-    expect(r.rows[0]).toEqual({ total: 51, sin_rls: 0 });
+    expect(r.rows[0]).toEqual({ total: 52, sin_rls: 0 });
   });
   it("el visitante solo puede leer las tablas públicas previstas y no escribe en ninguna", async () => {
     const r = await pg.query("select table_name, privilege_type from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'");

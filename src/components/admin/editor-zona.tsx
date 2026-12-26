@@ -42,7 +42,7 @@ export function EditorZona({ inicial, ejemplo: eraEjemplo, territorio, almacenes
         <EntradaLista opciones={territorio.map((t) => ({ valor: t.nombre }))} etiqueta="Nombre de la zona" maxLength={80} {...campo("nombre")} />
         <div className="grid gap-4 sm:grid-cols-2">
           <EntradaLista opciones={MONTOS(100, 150, 200, 250, 300, 350, 400, 500)} etiqueta="Costo de envío (RD$)" inputMode="decimal" {...campo("costo")} />
-          <Selector etiqueta="Método" value={z.metodo} onChange={(e) => poner({ metodo: e.target.value })}>{Object.entries(METODO_ENVIO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Selector>
+          <Selector etiqueta="Método" value={z.metodo} onChange={(e) => poner({ metodo: e.target.value })}>{Object.entries(METODO_ENVIO).filter(([k]) => k !== "juyendo").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Selector>
           <EntradaLista opciones={DIAS} etiqueta="Días mínimos" inputMode="numeric" {...campo("min")} ayuda="0 es el mismo día." /><EntradaLista opciones={DIAS} etiqueta="Días máximos" inputMode="numeric" {...campo("max")} />
           <EntradaLista opciones={MONTOS(1000, 2000, 3000, 5000, 10000)} etiqueta="Envío gratis desde (opcional)" inputMode="decimal" {...campo("gratisDesde")} />
           <Selector etiqueta="Almacén preferido" value={z.almacen} onChange={(e) => poner({ almacen: e.target.value })}><option value="">El principal</option>{almacenes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Selector>

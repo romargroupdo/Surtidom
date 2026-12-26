@@ -20,6 +20,7 @@ export const aSlug = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/
 export const enlaceInterno = z.string().trim().regex(/^(\/([^/\\]|$)|https:\/\/)/, "Empieza con / o con https://");
 const id = z.uuid("Vuelve a cargar la página");
 
+const medida = vacio(z.preprocess((v) => (typeof v === "string" ? Number(v.trim().replace(",", ".")) : v), z.number("Escribe la medida en centímetros").gt(0, "Escribe la medida en centímetros").max(300, "Cada lado puede medir hasta 300 cm")));
 const variante = z.object({
   id: id.nullish(),
   sku: texto(1, 60, "Escribe el SKU"),
@@ -31,11 +32,13 @@ const variante = z.object({
   ofertaHasta: fecha,
   costo: vacio(pesos()),
   peso: entero(0, 1_000_000, "Escribe el peso en gramos"),
+  largo: medida, ancho: medida, alto: medida,
   activa: casilla,
   escalas: z.array(z.object({ desde: entero(1, 1_000_000, "Escribe desde cuántas unidades"), precio: precio("Escribe el precio de la escala") })).max(10),
   piezas: z.array(z.object({ sku: texto(1, 60, "Escribe el SKU de la pieza"), cantidad: entero(1, 1000, "Escribe cuántas piezas lleva") })).max(20),
 }).superRefine((v, c) => {
   const mal = (message: string) => c.addIssue({ code: "custom", message });
+  if (![0, 3].includes([v.largo, v.ancho, v.alto].filter((x) => x !== undefined).length)) mal("Escribe las tres medidas del paquete o deja las tres vacías");
   if (v.oferta !== undefined && v.oferta >= v.precio) mal("La oferta debe ser menor que el precio al detalle");
   if (v.ofertaDesde && v.ofertaHasta && v.ofertaDesde >= v.ofertaHasta) mal("La oferta termina antes de empezar");
   const orden = v.escalas.toSorted((a, b) => a.desde - b.desde);
@@ -65,14 +68,14 @@ export const esquemaProducto = z.object({
 export type ProductoValido = z.infer<typeof esquemaProducto>;
 
 /** Lo que espera save_product (SQL). El final de cada escala sale del inicio de la siguiente. */
-export const aFilaProducto = (p: ProductoValido, slug: string) => ({
+export const aFilaProducto = (p: ProductoValido, slug: string, conMedidas = true) => ({
   id: p.id ?? null, type: p.tipo, name: p.nombre, slug, category_id: p.categoria, brand: p.marca ?? null, description: p.descripcion, warranty: p.garantia,
   itbis_rate: p.itbis / 100, is_featured: p.destacado, is_active: p.activo, min_quantity: p.minimo, sale_unit: p.porCaja ? "caja" : "unidad", units_per_box: p.porCaja ?? null,
   variants: p.variantes.map((v) => {
     const orden = v.escalas.toSorted((a, b) => a.desde - b.desde);
     return {
       id: v.id ?? null, sku: v.sku, barcode: v.codigo ?? null, name: v.nombre, price_cents: v.precio, offer_cents: v.oferta ?? null, offer_starts_at: v.ofertaDesde ?? null,
-      offer_ends_at: v.ofertaHasta ?? null, cost_cents: v.costo ?? null, weight_grams: v.peso, is_active: v.activa,
+      offer_ends_at: v.ofertaHasta ?? null, cost_cents: v.costo ?? null, weight_grams: v.peso, ...(conMedidas && { length_cm: v.largo ?? null, width_cm: v.ancho ?? null, height_cm: v.alto ?? null }), is_active: v.activa,
       tiers: orden.map((e, i) => ({ min: e.desde, max: orden[i + 1] ? orden[i + 1].desde - 1 : null, price_cents: e.precio })),
       components: v.piezas.map((x) => ({ sku: x.sku, quantity: x.cantidad })),
     };

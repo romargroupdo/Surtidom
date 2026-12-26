@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
-import { categorias, slugsPublicables } from "@/lib/catalogo";
+import { categoriasConProductos, slugsPublicables } from "@/lib/catalogo";
 import { SITIO } from "@/lib/sitio";
 
 /** Los productos de EJEMPLO no se incluyen. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [cats, productos] = await Promise.all([categorias(), slugsPublicables()]);
+  const [cats, productos] = await Promise.all([categoriasConProductos(), slugsPublicables()]);
   return [
     { url: SITIO },
     { url: `${SITIO}/categorias` },

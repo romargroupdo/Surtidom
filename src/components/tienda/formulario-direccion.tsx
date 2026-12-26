@@ -9,7 +9,7 @@ import type { Cobertura } from "@/lib/catalogo";
 
 type Inicial = ValoresDireccion & { id?: string; etiqueta?: string; telefono?: string; principal?: boolean };
 
-export function FormularioDireccion({ cobertura, inicial }: { cobertura: Cobertura; inicial: Inicial }) {
+export function FormularioDireccion({ cobertura, juyendo, inicial }: { cobertura: Cobertura; juyendo: boolean; inicial: Inicial }) {
   const [estado, enviar, pendiente] = useActionState(guardarDireccion, {});
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -22,7 +22,7 @@ export function FormularioDireccion({ cobertura, inicial }: { cobertura: Cobertu
       {estado.mensaje && <Aviso tipo="error">{estado.mensaje}</Aviso>}
       {inicial.id && <input type="hidden" name="id" value={inicial.id} />}
       <CampoForm campo={{ nombre: "etiqueta", etiqueta: "Nombre de la dirección", maxLength: 40, ayuda: "Por ejemplo: Casa, Trabajo." }} error={estado.errores?.etiqueta} valor={v.etiqueta ?? "Casa"} />
-      <CamposDireccion cobertura={cobertura} inicial={v} errores={estado.errores} />
+      <CamposDireccion juyendo={juyendo} cobertura={cobertura} inicial={v} errores={estado.errores} />
       <CampoForm campo={{ nombre: "telefono", etiqueta: "Teléfono de contacto", tipo: "tel", autoComplete: "tel-national" }} error={estado.errores?.telefono} valor={v.telefono ?? ""} />
       {!inicial.principal && (
         <label className="flex min-h-11 items-center gap-3 text-[15px]"><input type="checkbox" name="principal" className="size-5 accent-tinta" /> Usar como dirección principal</label>

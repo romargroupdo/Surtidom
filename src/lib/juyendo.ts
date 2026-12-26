@@ -1,7 +1,8 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
-import { esquemaEnvio, motivoDe, soloNecesario, type EnvioJuyendo } from "@/lib/juyendo-datos";
-import { clienteSecreto } from "@/lib/supabase/server";
+import { ajustesGuardados, cuerpoPaquete, esquemaEnvio, motivoDe, soloNecesario, type articulosDe, type Bulto, type EnvioJuyendo } from "@/lib/juyendo-datos";
+import { clientePublico, clienteSecreto } from "@/lib/supabase/server";
 
 /** Sin token, la integración queda apagada y el panel sigue funcionando con la guía a mano. */
 export const tokenJuyendo = () => (/^jy_(test|live)_\S+$/.test(process.env.JUYENDO_TOKEN ?? "") ? process.env.JUYENDO_TOKEN! : null);
@@ -72,6 +73,40 @@ export async function etiquetaJuyendo(codigo: string): Promise<{ pdf: ArrayBuffe
   } catch {
     return { mensaje: MENSAJES.sin_respuesta };
   }
+}
+
+export type Tarifa = { flete: number; seguro: number; itbis: number; total: number };
+const esquemaTarifa = z.looseObject({ cobro: z.looseObject({ flete: z.number().nonnegative(), seguro: z.number().nonnegative().nullish(), itbis: z.number().nonnegative().nullish(), total: z.number().positive() }) });
+/** Lo que cobraría Juyendo, en centavos. No crea nada ni descuenta saldo. */
+export async function tarifaJuyendo(b: Bulto, articulos: ReturnType<typeof articulosDe>): Promise<{ costo: Tarifa } | { mensaje: string }> {
+  const x = await pedirJuyendo("POST", "/quotes", { modalidad: "regular", paquete: cuerpoPaquete(b, articulos) });
+  if (x.error) return { mensaje: mensajeJuyendo(x.error) };
+  const c = esquemaTarifa.safeParse(x.datos);
+  if (!c.success) return { mensaje: "Juyendo respondió algo que no esperábamos." };
+  const q = c.data.cobro, centavos = (n?: number | null) => Math.round((n ?? 0) * 100);
+  return { costo: { flete: centavos(q.flete), seguro: centavos(q.seguro), itbis: centavos(q.itbis), total: centavos(q.total) } };
+}
+/** La misma compra se cotiza varias veces en pocos minutos: así no se agotan las consultas que permite Juyendo. */
+const recientes = new Map<string, { costo: Tarifa; hasta: number }>();
+export async function tarifaDeCompra(b: Bulto, valor: number): Promise<Tarifa | null> {
+  const clave = JSON.stringify([b.peso, b.largo, b.ancho, b.alto, valor]), previa = recientes.get(clave);
+  if (previa && previa.hasta > Date.now()) return previa.costo;
+  const r = await tarifaJuyendo(b, [{ descripcion: "Artículos del pedido", valor: valor / 100 }]);
+  if ("mensaje" in r) { console.error("Juyendo tarifa de compra", r.mensaje); return null; }
+  if (recientes.size > 500) recientes.clear();
+  recientes.set(clave, { costo: r.costo, hasta: Date.now() + 10 * 60_000 });
+  return r.costo;
+}
+/** null si la tienda no cobra con Juyendo: entonces valen las zonas. */
+export async function ajustesTienda() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("zonas");
+  if (!tokenJuyendo()) return null;
+  const { data, error } = await clientePublico().from("store_settings").select("value").eq("key", "juyendo_tienda").maybeSingle();
+  if (error) throw new Error("No se pudo leer cómo se cobra el envío", { cause: error });
+  const r = ajustesGuardados.safeParse(data?.value);
+  return r.success ? r.data : null;
 }
 
 const esquemaCuenta = z.looseObject({ disponible: z.number(), permite_envios: z.boolean().nullish(), saldo_bajo: z.boolean().nullish() });

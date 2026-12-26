@@ -19,10 +19,13 @@ export async function subirImagen(archivo: File, permiso: () => Promise<{ url: s
   } catch {
     return { mensaje: "No pudimos leer esa foto. Usa JPG, PNG o WebP." };
   }
+  return subirBlob(foto, permiso);
+}
+export async function subirBlob(foto: Blob, permiso: () => Promise<{ url: string; ruta: string } | { mensaje: string }>): Promise<{ ruta: string } | { mensaje: string }> {
   try {
     const p = await permiso();
     if ("mensaje" in p) return p;
-    const r = await fetch(p.url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: foto });
+    const r = await fetch(p.url, { method: "PUT", headers: { "content-type": foto.type }, body: foto });
     return r.ok ? { ruta: p.ruta } : { mensaje: "La foto no llegó completa. Prueba otra vez." };
   } catch {
     return { mensaje: "No pudimos subir la foto. Revisa tu internet y prueba otra vez." };

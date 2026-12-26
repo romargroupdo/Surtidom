@@ -9,6 +9,7 @@ import { Aviso, Etiqueta } from "@/components/ui/basicos";
 import { leer } from "@/lib/admin";
 import { fechaHora } from "@/lib/formato";
 import { enPruebas, tokenJuyendo } from "@/lib/juyendo";
+import { esquemaCotizado } from "@/lib/juyendo-datos";
 import type { PedidoPanel } from "@/lib/pedido-panel";
 import { clienteSesion } from "@/lib/supabase/server";
 
@@ -28,14 +29,19 @@ export async function SeccionJuyendo({ o, aviso }: { o: PedidoPanel; aviso: Para
       </Seccion>
     );
   }
+  if (o.shipping_method === "juyendo" && ["pago_pendiente", "recibido"].includes(o.status)) return <Seccion titulo="Envío con Juyendo"><p className="text-[15px]">El cliente pidió envío con Juyendo. Cuando el pago esté aprobado, un administrador lo verifica y lo acepta aquí.</p></Seccion>;
+  if (o.shipping_method === "juyendo" && conectado && !o.admin && ["confirmado", "preparando"].includes(o.status)) return <Seccion titulo="Envío con Juyendo"><p className="text-[15px]">Falta que un administrador verifique y acepte el envío. Hasta entonces no se puede despachar.</p></Seccion>;
   if (!conectado || !o.admin || !["confirmado", "preparando"].includes(o.status)) return null;
   const db = await clienteSesion();
-  const [recogida, pesos] = await Promise.all([
+  const [recogida, pesos, recibe] = await Promise.all([
     db.from("juyendo_pickups").select("warehouse_id").eq("warehouse_id", o.warehouse_id),
     db.from("order_items").select("quantity, product_variants(weight_grams)").eq("order_id", o.id),
+    db.from("order_recipients").select("document").eq("order_id", o.id).maybeSingle(),
   ]);
+  if (recibe.error) throw new Error("No se pudo leer quién recibe", { cause: recibe.error });
+  const cotizado = esquemaCotizado.safeParse(o.carrier_quote).data ?? null, caja = cotizado?.paquete;
   const gramos = leer(pesos).reduce((s, i) => s + i.quantity * (i.product_variants?.weight_grams ?? 0), 0);
-  const cedula = [o.fiscal_tax_id, o.businesses?.tax_id].find((d) => d?.length === 11) ?? "";
+  const cedula = recibe.data?.document ?? [o.fiscal_tax_id, o.businesses?.tax_id].find((d) => d?.length === 11) ?? "";
   return (
     <Seccion titulo={<span className="flex flex-wrap items-center gap-2">Envío con Juyendo{enPruebas() && <Etiqueta tono="amarillo">PRUEBA</Etiqueta>}</span>}>
       {j?.state === "rechazado" && <Aviso tipo="error">Juyendo rechazó el envío anterior{j.reason ? `: ${j.reason}` : "."}</Aviso>}
@@ -44,8 +50,9 @@ export async function SeccionJuyendo({ o, aviso }: { o: PedidoPanel; aviso: Para
         : o.needs_transfer ? <p className="text-[15px]">Primero hay que recibir el traslado en {o.warehouses?.name}.</p>
         : !leer(recogida).length ? <p className="text-[15px]">Falta decir dónde recoge el mensajero en {o.warehouses?.name}. <Link href="/admin/configuracion/juyendo" className="inline-flex min-h-11 items-center underline underline-offset-4">Poner punto de recogida</Link></p>
         : <>
+            {cotizado && <Aviso>Verifica los datos y las medidas del paquete ya cerrado. El envío no existe en Juyendo hasta que lo aceptes.</Aviso>}
             <BotonAviso pedido={o.id} plantilla="datos" datos={aviso} />
-            <EnviarJuyendo pedido={o.id} documento={cedula} ubicacion={o.latitude != null && o.longitude != null ? `${o.latitude}, ${o.longitude}` : ""} provincia={o.provinces?.name} peso={gramos ? String(gramos / 1000) : ""} declarado={o.subtotal_cents - o.discount_cents} pruebas={enPruebas()} />
+            <EnviarJuyendo pedido={o.id} documento={cedula} ubicacion={o.latitude != null && o.longitude != null ? `${o.latitude}, ${o.longitude}` : ""} provincia={o.provinces?.name} pagado={cotizado ? o.shipping_cents : null} medidas={{ peso: String(caja?.peso ?? (gramos ? gramos / 1000 : "")), largo: String(caja?.largo ?? ""), ancho: String(caja?.ancho ?? ""), alto: String(caja?.alto ?? "") }} declarado={o.subtotal_cents - o.discount_cents} pruebas={enPruebas()} />
           </>}
     </Seccion>
   );

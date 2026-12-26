@@ -104,7 +104,7 @@ export default async function DetallePedido({ params }: Props) {
               {o.businesses && <p>{o.businesses.name}, RNC o cédula {o.businesses.tax_id}</p>}
               <p>{o.street} {o.house_number}, {o.sector}, {o.municipalities?.name}, {o.provinces?.name}</p>
               <p className="text-gris">{o.reference}</p>
-              <p className="mt-2">{METODO_ENVIO[o.shipping_method]}. Zona: {o.shipping_zones?.name ?? "eliminada"}</p>
+              <p className="mt-2">{METODO_ENVIO[o.shipping_method]}.{o.shipping_method !== "juyendo" && ` Zona: ${o.shipping_zones?.name ?? "eliminada"}`}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <a href={`tel:+1${o.contact_phone}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-suave px-4 text-[15px] font-medium hover:bg-borde"><Phone aria-hidden className="size-4" /> {telefono(o.contact_phone)}</a>

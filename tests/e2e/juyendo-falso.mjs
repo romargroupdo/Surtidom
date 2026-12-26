@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
 const porClave = new Map(), porCodigo = new Map(), registro = [];
-let n = 100_000_000;
+let n = 100_000_000, cotizado = {};
 const ahora = () => new Date().toISOString().replace("Z", "+00:00");
 const vista = ({ cuerpo, ...e }) => ({ ...e, destinatario: cuerpo.destinatario });
 createServer(async (req, res) => {
@@ -12,9 +12,11 @@ createServer(async (req, res) => {
   const dar = (http, x) => { res.writeHead(http, { "Content-Type": "application/json" }); res.end(JSON.stringify(x)); };
   const error = (http, codigo, mensaje, errores) => dar(http, { error: { codigo, mensaje, errores } });
   if (p === "/salud") return dar(200, {});
+  if (p === "/cotizado") return dar(200, cotizado);
   if (p === "/registro") return dar(200, registro);
   if (req.headers.authorization !== "Bearer jy_test_e2e") return error(401, "token_invalido", "El token no es válido o fue revocado.");
   if (p === "/balance") return dar(200, { datos: { disponible: 1500.5, moneda: "DOP", permite_envios: true, saldo_bajo: false } });
+  if (p === "/quotes") cotizado = json;
   if (p === "/quotes") return dar(200, { datos: { modo: "prueba", cobro: { flete: 250, itbis: 45.42, seguro: 2.36, total: 297.78, a_reservar: 297.78 } } });
   if (p === "/shipments" && req.method === "POST") {
     const clave = req.headers["idempotency-key"], d = json.destinatario;
@@ -22,6 +24,7 @@ createServer(async (req, res) => {
     if (porClave.has(clave)) return dar(200, { datos: vista(porClave.get(clave)) });
     const errores = {};
     if (d.provincia === "La Vega" && d.municipio === "La Vega") errores["destinatario.municipio"] = ["Ese municipio no existe."]; // su catálogo puede diferir
+    if (d.sector === "Sector que no aparece") errores["destinatario.sector"] = ["Ese sector no existe."];
     if (d.cedula === "00000000000") errores["destinatario.cedula"] = ["La cédula no es válida."];
     if (!(d.nombre && d.telefono && d.direccion && (d.cedula || d.pasaporte) && d.lat && d.lng && json.paquete.peso_kg > 0 && json.paquete.articulos.every((a) => a.valor > 0) && json.remitente && json.punto_recogida)) errores.datos = ["Faltan datos."];
     if (Object.keys(errores).length) return error(422, "validacion", "Hay campos con errores.", errores);

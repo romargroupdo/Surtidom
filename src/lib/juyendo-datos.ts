@@ -1,9 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { leerUbicacion } from "@/lib/ubicacion";
-import { telefonoRD } from "@/lib/validacion";
-import { texto } from "@/lib/validacion-panel";
+import { documento, telefonoRD } from "@/lib/validacion";
+import { casilla, entero, pesos, texto, vacio } from "@/lib/validacion-panel";
 
+export { documento };
 /** Envío como lo devuelve Juyendo. Solo los campos que usamos; lo demás se ignora. */
 export const esquemaEnvio = z.looseObject({
   id: z.string().min(1).max(100),
@@ -34,9 +35,6 @@ export const ubicacion = z.string("Escribe la ubicación").transform((v, c) => {
   c.addIssue({ code: "custom", message: /goo\.gl/.test(v) ? "Ese enlace es corto. Ábrelo, copia los dos números de la ubicación y pégalos aquí" : "Pega la ubicación como 19.2221, -70.5296, dentro del país" });
   return z.NEVER;
 });
-/** Cédula de 11 dígitos o pasaporte. */
-export const documento = z.string("Escribe la cédula o el pasaporte").transform((v) => v.replace(/[\s-]/g, "").toUpperCase())
-  .refine((v) => (/^\d+$/.test(v) ? v.length === 11 : /^[A-Z0-9]{5,20}$/.test(v)), "La cédula lleva 11 dígitos. Si es pasaporte, escribe sus letras y números");
 export const camposDocumento = (v: string) => (/^\d{11}$/.test(v) ? { cedula: v } : { pasaporte: v });
 
 const numero = (max: number, mensaje: string) => z.preprocess((v) => (typeof v === "string" && /^\d+([.,]\d+)?$/.test(v.trim()) ? Number(v.trim().replace(",", ".")) : NaN), z.number(mensaje).gt(0, mensaje).max(max, `Máximo ${max}`));
@@ -45,6 +43,33 @@ export const esquemaPaquete = z.object({
   peso: numero(500, "Escribe el peso en kilos, como 1.5"), largo: numero(300, "Escribe el largo en centímetros"), ancho: numero(300, "Escribe el ancho en centímetros"), alto: numero(300, "Escribe el alto en centímetros"),
 });
 export type Paquete = z.infer<typeof esquemaPaquete>;
+export type Bulto = Pick<Paquete, "peso" | "largo" | "ancho" | "alto">;
+
+/** Configuración › Juyendo: cómo cobra la tienda el envío. */
+export const esquemaTiendaJuyendo = z.object({
+  activo: casilla, min: entero(0, 60, "Escribe los días mínimos"), max: entero(0, 60, "Escribe los días máximos"), gratisDesde: vacio(pesos()),
+  peso: numero(500, "Escribe el peso en kilos, como 0.5"), largo: numero(300, "Escribe el largo en centímetros"), ancho: numero(300, "Escribe el ancho en centímetros"), alto: numero(300, "Escribe el alto en centímetros"),
+}).refine((d) => d.max >= d.min, { path: ["max"], message: "Los días máximos no pueden ser menos que los mínimos" });
+export const ajustesGuardados = z.object({ activo: z.literal(true), min: z.number(), max: z.number(), gratisDesde: z.number().nullish(), peso: z.number(), largo: z.number(), ancho: z.number(), alto: z.number() });
+
+export type Pieza = { cantidad: number; gramos: number; largo: number | null; ancho: number | null; alto: number | null };
+const arriba = (n: number) => Math.ceil(Number((n * 10).toFixed(4))) / 10;
+/** Caja estimada para todo el pedido: suma el peso y el volumen, y nunca es menor que la pieza más grande. null si Juyendo no lo admite. */
+export function armarPaquete(piezas: Pieza[], base: Bulto): Bulto | null {
+  let peso = 0, volumen = 0;
+  const caja = [0, 0, 0];
+  for (const p of piezas) {
+    const lados = (p.largo && p.ancho && p.alto ? [p.largo, p.ancho, p.alto] : [base.largo, base.ancho, base.alto]).toSorted((a, b) => b - a);
+    peso += p.cantidad * (p.gramos > 0 ? p.gramos / 1000 : base.peso);
+    volumen += p.cantidad * lados[0] * lados[1] * lados[2];
+    lados.forEach((l, i) => { caja[i] = Math.max(caja[i], l); });
+  }
+  const largo = Math.max(caja[0], Math.cbrt(volumen)), ancho = Math.max(caja[1], Math.sqrt(volumen / largo)), alto = Math.max(caja[2], volumen / (largo * ancho));
+  const b = { peso: Math.ceil(Number((peso * 100).toFixed(4))) / 100, largo: arriba(largo), ancho: arriba(ancho), alto: arriba(alto) };
+  return b.peso > 0 && b.peso <= 500 && b.largo <= 300 ? b : null;
+}
+/** Lo que se guardó con el pedido al comprar. */
+export const esquemaCotizado = z.object({ paquete: z.object({ peso: z.number(), largo: z.number(), ancho: z.number(), alto: z.number() }), flete: z.number(), seguro: z.number(), itbis: z.number(), total: z.number() });
 export const esquemaRecogida = z.object({
   almacen: z.uuid("Vuelve a cargar la página"), nombre: texto(2, 120, "Escribe quién entrega el paquete"), telefono: telefonoRD, documento,
   direccion: texto(5, 255, "Escribe la dirección del almacén"), indicaciones: z.string().trim().max(255).default(""), ubicacion,
@@ -63,7 +88,7 @@ export function articulosDe(items: Articulo[], descuento: number): { descripcion
   }).filter((a) => a.valor > 0);
   return lista.length && lista.length <= 30 ? lista : [{ descripcion: "Artículos del pedido", valor: Math.max(total, 100) / 100 }];
 }
-export const cuerpoPaquete = (p: Pick<Paquete, "peso" | "largo" | "ancho" | "alto">, articulos: ReturnType<typeof articulosDe>) =>
+export const cuerpoPaquete = (p: Bulto, articulos: ReturnType<typeof articulosDe>) =>
   ({ articulos, peso_kg: p.peso, dimensiones_cm: { largo: p.largo, ancho: p.ancho, alto: p.alto } });
 
 /** Firma de los avisos: HMAC-SHA256 de "{t}.{cuerpo}" y no más de 5 minutos de diferencia. */

@@ -5,33 +5,29 @@ import { z } from "zod";
 import { mensajeDe, operar, type Resultado } from "@/lib/admin";
 import { exigirRol } from "@/lib/auth";
 import { dinero } from "@/lib/formato";
-import { comoEnvio, envioJuyendoDe, mensajeJuyendo, pedirJuyendo, sincronizar } from "@/lib/juyendo";
-import { articulosDe, camposDocumento, cuerpoPaquete, esquemaPaquete, esquemaRecogida, type EnvioJuyendo } from "@/lib/juyendo-datos";
+import { comoEnvio, envioJuyendoDe, mensajeJuyendo, pedirJuyendo, sincronizar, tarifaJuyendo, tokenJuyendo, type Tarifa } from "@/lib/juyendo";
+import { articulosDe, camposDocumento, cuerpoPaquete, esquemaPaquete, esquemaRecogida, esquemaTiendaJuyendo, type EnvioJuyendo } from "@/lib/juyendo-datos";
 import { clienteSecreto, clienteSesion } from "@/lib/supabase/server";
 import { esquemaId } from "@/lib/validacion-panel";
 
 const FALLO = "No se pudo completar. Prueba otra vez.";
 async function pedidoDe(id: string) {
   const { data } = await clienteSecreto().from("orders")
-    .select("id, number, contact_name, contact_phone, street, house_number, sector, reference, warehouse_id, discount_cents, provinces(name), municipalities(name), order_items(id, product_name, variant_name, quantity, line_total_cents)")
+    .select("id, number, contact_name, contact_phone, street, house_number, sector, reference, warehouse_id, discount_cents, provinces(name), municipalities(name), order_recipients(postal_code), order_items(id, product_name, variant_name, quantity, line_total_cents)")
     .eq("id", id).maybeSingle();
   return data;
 }
 const leerPaquete = (f: FormData) => esquemaPaquete.safeParse(Object.fromEntries(f));
 
-export type Costo = Resultado & { costo?: { flete: number; seguro: number; itbis: number; total: number } };
+export type Costo = Resultado & { costo?: Tarifa };
 export async function cotizarJuyendo(f: FormData): Promise<Costo> {
   await exigirRol("admin");
   const r = leerPaquete(f);
   if (!r.success) return { mensaje: r.error.issues[0].message, campo: String(r.error.issues[0].path[0]) };
   const o = await pedidoDe(r.data.pedido);
   if (!o) return { mensaje: "Ese pedido ya no existe." };
-  const x = await pedirJuyendo("POST", "/quotes", { modalidad: "regular", paquete: cuerpoPaquete(r.data, articulosDe(o.order_items, o.discount_cents)) });
-  if (x.error) return { mensaje: mensajeJuyendo(x.error) };
-  const c = z.looseObject({ cobro: z.looseObject({ flete: z.number(), seguro: z.number().nullish(), itbis: z.number().nullish(), total: z.number() }) }).safeParse(x.datos);
-  if (!c.success) return { mensaje: "Juyendo respondió algo que no esperábamos." };
-  const q = c.data.cobro, centavos = (n?: number | null) => Math.round((n ?? 0) * 100);
-  return { ok: true, costo: { flete: centavos(q.flete), seguro: centavos(q.seguro), itbis: centavos(q.itbis), total: centavos(q.total) } };
+  const x = await tarifaJuyendo(r.data, articulosDe(o.order_items, o.discount_cents));
+  return "mensaje" in x ? x : { ok: true, costo: x.costo };
 }
 
 export async function crearEnvioJuyendo(f: FormData): Promise<Resultado> {
@@ -49,20 +45,25 @@ export async function crearEnvioJuyendo(f: FormData): Promise<Resultado> {
   const intento = await db.rpc("juyendo_begin", { p_order: o.id });
   if (intento.error) return { mensaje: mensajeDe(intento.error) };
 
-  const cuerpo = (conLugar: boolean) => ({
+  const cuerpo = (lugar: object) => ({
     modalidad: "regular", referencia_externa: o.number,
     remitente: { nombre: g.sender_name, telefono: g.sender_phone, ...camposDocumento(g.sender_document) },
     punto_recogida: { direccion: g.address, indicaciones: g.instructions || undefined, lat: g.latitude, lng: g.longitude },
     destinatario: {
       nombre: o.contact_name, telefono: o.contact_phone, ...camposDocumento(p.documento), direccion: `${o.street} ${o.house_number}, ${o.sector}`.slice(0, 255),
-      ...(conLugar && { provincia: o.provinces?.name, municipio: o.municipalities?.name }),
+      ...lugar,
       ciudad: o.municipalities?.name, indicaciones: o.reference.slice(0, 255), lat: p.ubicacion.lat, lng: p.ubicacion.lng,
     },
     paquete: cuerpoPaquete(p, articulosDe(o.order_items, o.discount_cents)),
   });
-  let x = await pedirJuyendo("POST", "/shipments", cuerpo(true), intento.data);
-  // Provincia y municipio son opcionales: si su catálogo los llama distinto, bastan las coordenadas.
-  if (x.error?.http === 422 && Object.keys(x.error.campos).length && Object.keys(x.error.campos).every((c) => /^destinatario\.(provincia|municipio)$/.test(c))) x = await pedirJuyendo("POST", "/shipments", cuerpo(false), intento.data);
+  // El lugar es opcional: si su catálogo lo llama distinto, bastan las coordenadas. Primero se suelta solo lo que rechaza.
+  const lugar = { provincia: o.provinces?.name, municipio: o.municipalities?.name }, detalle = { sector: o.sector, codigo_postal: o.order_recipients?.postal_code ?? undefined };
+  let x = await pedirJuyendo("POST", "/shipments", cuerpo({ ...lugar, ...detalle }), intento.data);
+  for (const siguiente of [lugar, {}]) {
+    const mal = x.error?.http === 422 ? Object.keys(x.error.campos) : [];
+    if (!mal.length || !mal.every((c) => /^destinatario\.(provincia|municipio|sector|codigo_postal)$/.test(c))) break;
+    x = await pedirJuyendo("POST", "/shipments", cuerpo(siguiente), intento.data);
+  }
   if (x.error) {
     if (!x.error.dudoso) {
       await clienteSecreto().rpc("juyendo_discard", { p_id: intento.data });
@@ -144,3 +145,11 @@ export const guardarRecogida = async (f: FormData) =>
   operar(["admin"], esquemaRecogida, f, (d, db) => db.from("juyendo_pickups").upsert({
     warehouse_id: d.almacen, sender_name: d.nombre, sender_phone: d.telefono, sender_document: d.documento, address: d.direccion, instructions: d.indicaciones, latitude: d.ubicacion.lat, longitude: d.ubicacion.lng,
   }), "Punto de recogida guardado.");
+
+/** Desde aquí la tienda cobra el envío con la tarifa de Juyendo, o vuelve a las zonas. */
+export const guardarTienda = async (f: FormData) =>
+  operar(["admin"], esquemaTiendaJuyendo, f, async (d, db) => {
+    if (d.activo && !tokenJuyendo()) return { mensaje: "Primero conecta Juyendo." };
+    const { data, error } = await db.from("store_settings").update({ value: { ...d, gratisDesde: d.gratisDesde ?? null } }).eq("key", "juyendo_tienda").select("key");
+    return error ? { error } : data.length ? undefined : { mensaje: FALLO };
+  }, "Guardado.", ["zonas"]);

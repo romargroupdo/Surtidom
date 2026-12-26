@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
 import { usuarioActual } from "@/lib/auth";
 import { POR_PAGINA, type Filtros } from "@/lib/filtros";
+import { ajustesTienda } from "@/lib/juyendo";
 import type { PreciosMayor } from "@/lib/precios";
 import { clientePublico, clienteSecreto, clienteSesion } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
@@ -18,9 +19,12 @@ function leer<T>({ data, error }: Respuesta<T>, que: string): NonNullable<T> {
 export async function categorias() {
   "use cache";
   cacheLife("minutes");
-  cacheTag("categorias");
-  return leer(await clientePublico().from("categories").select("name, slug, icon").order("sort_order"), "categorías");
+  cacheTag("categorias", "productos");
+  const filas = leer(await clientePublico().from("categories").select("name, slug, icon, products(id)").eq("products.is_active", true).limit(1, { referencedTable: "products" }).order("sort_order").order("name"), "categorías");
+  return filas.map(({ products, ...c }) => ({ ...c, vacia: products.length === 0 }));
 }
+/** Las que se muestran: sin productos no llevan a nada. */
+export const categoriasConProductos = async () => (await categorias()).filter((c) => !c.vacia);
 
 export async function paginasAyuda() {
   "use cache";
@@ -138,7 +142,7 @@ export async function cobertura() {
   "use cache";
   cacheLife("minutes");
   cacheTag("zonas");
-  const db = clientePublico();
+  const db = clientePublico(), juyendo = await ajustesTienda();
   const [p, m, z, a] = await Promise.all([
     db.from("provinces").select("code, name").order("name"),
     db.from("municipalities").select("code, name, province_code").order("name"),
@@ -148,6 +152,8 @@ export async function cobertura() {
   const zonas = new Map(leer(z, "zonas").map((x) => [x.id, x]));
   const areas = leer(a, "zonas");
   const municipios = leer(m, "municipios").map((x) => {
+    // Juyendo entrega en todo el país; el costo depende del paquete y sale al calcular.
+    if (juyendo) return { codigo: x.code, nombre: x.name, provincia: x.province_code, porSector: false, sectores: [], zona: { costo: null, min: juyendo.min, max: juyendo.max, gratisDesde: juyendo.gratisDesde ?? null, alRecibir: false } };
     const suyas = areas.filter((y) => y.municipality_code === x.code && zonas.has(y.zone_id));
     const general = suyas.find((y) => !y.sector);
     const zona = general && zonas.get(general.zone_id);

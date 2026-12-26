@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "addresses": {
                   Row: {
-                    "created_at": string,"house_number": string,"id": string,"is_default": boolean,"label": string,"latitude": number | null,"longitude": number | null,"municipality_code": string,"phone": string,"province_code": string,"reference": string,"sector": string,"street": string,"updated_at": string,"user_id": string
+                    "created_at": string,"house_number": string,"id": string,"is_default": boolean,"label": string,"latitude": number | null,"longitude": number | null,"municipality_code": string,"phone": string,"postal_code": string | null,"province_code": string,"recipient_document": string | null,"reference": string,"sector": string,"street": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"house_number": string,"id"?: string,"is_default"?: boolean,"label"?: string,"latitude"?: number | null,"longitude"?: number | null,"municipality_code": string,"phone": string,"province_code": string,"reference": string,"sector": string,"street": string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"house_number": string,"id"?: string,"is_default"?: boolean,"label"?: string,"latitude"?: number | null,"longitude"?: number | null,"municipality_code": string,"phone": string,"postal_code"?: string | null,"province_code": string,"recipient_document"?: string | null,"reference": string,"sector": string,"street": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"house_number"?: string,"id"?: string,"is_default"?: boolean,"label"?: string,"latitude"?: number | null,"longitude"?: number | null,"municipality_code"?: string,"phone"?: string,"province_code"?: string,"reference"?: string,"sector"?: string,"street"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"house_number"?: string,"id"?: string,"is_default"?: boolean,"label"?: string,"latitude"?: number | null,"longitude"?: number | null,"municipality_code"?: string,"phone"?: string,"postal_code"?: string | null,"province_code"?: string,"recipient_document"?: string | null,"reference"?: string,"sector"?: string,"street"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -491,6 +491,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_recipients": {
+                  Row: {
+                    "document": string,"order_id": string,"postal_code": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "document": string,"order_id": string,"postal_code"?: string | null
+                  }
+                  Update: {
+                    "document"?: string,"order_id"?: string,"postal_code"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_recipients_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_status_history": {
                   Row: {
                     "changed_by": string | null,"created_at": string,"from_status": Database["public"]['Enums']["order_status"] | null,"id": number,"note": string | null,"order_id": string,"to_status": Database["public"]['Enums']["order_status"]
@@ -513,14 +533,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "business_id": string | null,"contact_name": string,"contact_phone": string,"courier_id": string | null,"created_at": string,"discount_cents": number,"eta_max_days": number | null,"eta_min_days": number | null,"fiscal_name": string | null,"fiscal_requested": string | null,"fiscal_tax_id": string | null,"guest_token_hash": string | null,"house_number": string,"id": string,"idempotency_key": string,"itbis_cents": number,"latitude": number | null,"longitude": number | null,"municipality_code": string,"needs_transfer": boolean,"number": string,"payment_due_at": string | null,"price_kind": Database["public"]['Enums']["price_kind"],"province_code": string,"reference": string,"request_hash": string | null,"sector": string,"shipping_cents": number,"shipping_method": Database["public"]['Enums']["shipping_method"],"status": Database["public"]['Enums']["order_status"],"street": string,"subtotal_cents": number,"total_cents": number,"updated_at": string,"user_id": string | null,"warehouse_id": string,"zone_id": string | null
+                    "business_id": string | null,"carrier_quote": Json | null,"contact_name": string,"contact_phone": string,"courier_id": string | null,"created_at": string,"discount_cents": number,"eta_max_days": number | null,"eta_min_days": number | null,"fiscal_name": string | null,"fiscal_requested": string | null,"fiscal_tax_id": string | null,"guest_token_hash": string | null,"house_number": string,"id": string,"idempotency_key": string,"itbis_cents": number,"latitude": number | null,"longitude": number | null,"municipality_code": string,"needs_transfer": boolean,"number": string,"payment_due_at": string | null,"price_kind": Database["public"]['Enums']["price_kind"],"province_code": string,"reference": string,"request_hash": string | null,"sector": string,"shipping_cents": number,"shipping_method": Database["public"]['Enums']["shipping_method"],"status": Database["public"]['Enums']["order_status"],"street": string,"subtotal_cents": number,"total_cents": number,"updated_at": string,"user_id": string | null,"warehouse_id": string,"zone_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_id"?: string | null,"contact_name": string,"contact_phone": string,"courier_id"?: string | null,"created_at"?: string,"discount_cents"?: number,"eta_max_days"?: number | null,"eta_min_days"?: number | null,"fiscal_name"?: string | null,"fiscal_requested"?: string | null,"fiscal_tax_id"?: string | null,"guest_token_hash"?: string | null,"house_number": string,"id"?: string,"idempotency_key": string,"itbis_cents": number,"latitude"?: number | null,"longitude"?: number | null,"municipality_code": string,"needs_transfer"?: boolean,"number"?: string,"payment_due_at"?: string | null,"price_kind"?: Database["public"]['Enums']["price_kind"],"province_code": string,"reference": string,"request_hash"?: string | null,"sector": string,"shipping_cents": number,"shipping_method": Database["public"]['Enums']["shipping_method"],"status": Database["public"]['Enums']["order_status"],"street": string,"subtotal_cents": number,"total_cents": number,"updated_at"?: string,"user_id"?: string | null,"warehouse_id": string,"zone_id"?: string | null
+                    "business_id"?: string | null,"carrier_quote"?: Json | null,"contact_name": string,"contact_phone": string,"courier_id"?: string | null,"created_at"?: string,"discount_cents"?: number,"eta_max_days"?: number | null,"eta_min_days"?: number | null,"fiscal_name"?: string | null,"fiscal_requested"?: string | null,"fiscal_tax_id"?: string | null,"guest_token_hash"?: string | null,"house_number": string,"id"?: string,"idempotency_key": string,"itbis_cents": number,"latitude"?: number | null,"longitude"?: number | null,"municipality_code": string,"needs_transfer"?: boolean,"number"?: string,"payment_due_at"?: string | null,"price_kind"?: Database["public"]['Enums']["price_kind"],"province_code": string,"reference": string,"request_hash"?: string | null,"sector": string,"shipping_cents": number,"shipping_method": Database["public"]['Enums']["shipping_method"],"status": Database["public"]['Enums']["order_status"],"street": string,"subtotal_cents": number,"total_cents": number,"updated_at"?: string,"user_id"?: string | null,"warehouse_id": string,"zone_id"?: string | null
                   }
                   Update: {
-                    "business_id"?: string | null,"contact_name"?: string,"contact_phone"?: string,"courier_id"?: string | null,"created_at"?: string,"discount_cents"?: number,"eta_max_days"?: number | null,"eta_min_days"?: number | null,"fiscal_name"?: string | null,"fiscal_requested"?: string | null,"fiscal_tax_id"?: string | null,"guest_token_hash"?: string | null,"house_number"?: string,"id"?: string,"idempotency_key"?: string,"itbis_cents"?: number,"latitude"?: number | null,"longitude"?: number | null,"municipality_code"?: string,"needs_transfer"?: boolean,"number"?: string,"payment_due_at"?: string | null,"price_kind"?: Database["public"]['Enums']["price_kind"],"province_code"?: string,"reference"?: string,"request_hash"?: string | null,"sector"?: string,"shipping_cents"?: number,"shipping_method"?: Database["public"]['Enums']["shipping_method"],"status"?: Database["public"]['Enums']["order_status"],"street"?: string,"subtotal_cents"?: number,"total_cents"?: number,"updated_at"?: string,"user_id"?: string | null,"warehouse_id"?: string,"zone_id"?: string | null
+                    "business_id"?: string | null,"carrier_quote"?: Json | null,"contact_name"?: string,"contact_phone"?: string,"courier_id"?: string | null,"created_at"?: string,"discount_cents"?: number,"eta_max_days"?: number | null,"eta_min_days"?: number | null,"fiscal_name"?: string | null,"fiscal_requested"?: string | null,"fiscal_tax_id"?: string | null,"guest_token_hash"?: string | null,"house_number"?: string,"id"?: string,"idempotency_key"?: string,"itbis_cents"?: number,"latitude"?: number | null,"longitude"?: number | null,"municipality_code"?: string,"needs_transfer"?: boolean,"number"?: string,"payment_due_at"?: string | null,"price_kind"?: Database["public"]['Enums']["price_kind"],"province_code"?: string,"reference"?: string,"request_hash"?: string | null,"sector"?: string,"shipping_cents"?: number,"shipping_method"?: Database["public"]['Enums']["shipping_method"],"status"?: Database["public"]['Enums']["order_status"],"street"?: string,"subtotal_cents"?: number,"total_cents"?: number,"updated_at"?: string,"user_id"?: string | null,"warehouse_id"?: string,"zone_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -689,14 +709,14 @@ isOneToOne: false
                   ]
                 },"product_variants": {
                   Row: {
-                    "attributes": NonNullable<Json>,"barcode": string | null,"created_at": string,"id": string,"is_active": boolean,"name": string,"offer_cents": number | null,"offer_ends_at": string | null,"offer_starts_at": string | null,"price_cents": number,"product_id": string,"sku": string,"sort_order": number,"updated_at": string,"weight_grams": number
+                    "attributes": NonNullable<Json>,"barcode": string | null,"created_at": string,"height_cm": number | null,"id": string,"is_active": boolean,"length_cm": number | null,"name": string,"offer_cents": number | null,"offer_ends_at": string | null,"offer_starts_at": string | null,"price_cents": number,"product_id": string,"sku": string,"sort_order": number,"updated_at": string,"weight_grams": number,"width_cm": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "attributes"?: NonNullable<Json>,"barcode"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"offer_cents"?: number | null,"offer_ends_at"?: string | null,"offer_starts_at"?: string | null,"price_cents": number,"product_id": string,"sku": string,"sort_order"?: number,"updated_at"?: string,"weight_grams"?: number
+                    "attributes"?: NonNullable<Json>,"barcode"?: string | null,"created_at"?: string,"height_cm"?: number | null,"id"?: string,"is_active"?: boolean,"length_cm"?: number | null,"name"?: string,"offer_cents"?: number | null,"offer_ends_at"?: string | null,"offer_starts_at"?: string | null,"price_cents": number,"product_id": string,"sku": string,"sort_order"?: number,"updated_at"?: string,"weight_grams"?: number,"width_cm"?: number | null
                   }
                   Update: {
-                    "attributes"?: NonNullable<Json>,"barcode"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"offer_cents"?: number | null,"offer_ends_at"?: string | null,"offer_starts_at"?: string | null,"price_cents"?: number,"product_id"?: string,"sku"?: string,"sort_order"?: number,"updated_at"?: string,"weight_grams"?: number
+                    "attributes"?: NonNullable<Json>,"barcode"?: string | null,"created_at"?: string,"height_cm"?: number | null,"id"?: string,"is_active"?: boolean,"length_cm"?: number | null,"name"?: string,"offer_cents"?: number | null,"offer_ends_at"?: string | null,"offer_starts_at"?: string | null,"price_cents"?: number,"product_id"?: string,"sku"?: string,"sort_order"?: number,"updated_at"?: string,"weight_grams"?: number,"width_cm"?: number | null
                   }
                   Relationships: [
                     {
@@ -1136,7 +1156,7 @@ isOneToOne: true
 { Args: { "p_order": string,"p_warehouse": string }; Returns: undefined
                            },
 "checkout_quote":
-{ Args: { "p_coupon"?: string,"p_items": Json,"p_municipality"?: string,"p_phone"?: string,"p_sector"?: string,"p_user"?: string }; Returns: Json
+{ Args: { "p_carrier"?: Json,"p_coupon"?: string,"p_items": Json,"p_municipality"?: string,"p_phone"?: string,"p_sector"?: string,"p_user"?: string }; Returns: Json
                            },
 "create_order":
 { Args: { "p": Json }; Returns: Json
@@ -1247,7 +1267,7 @@ isOneToOne: true
       } }
           }
           Enums: {
-            "business_status": "pendiente"|"aprobado"|"rechazado"|"suspendido","coupon_type": "porcentaje"|"monto"|"envio_gratis","fiscal_status": "no_emitido"|"en_proceso"|"emitido"|"error","movement_type": "entrada"|"ajuste"|"traslado"|"despacho"|"devolucion","order_status": "pago_pendiente"|"recibido"|"confirmado"|"preparando"|"despachado"|"en_camino"|"intento_fallido"|"entregado"|"cancelado"|"devuelto","payment_status": "pendiente"|"en_revision"|"aprobado"|"rechazado"|"reembolsado","price_kind": "detalle"|"mayor","price_rule": "detalle"|"oferta"|"escala"|"especial","product_type": "simple"|"combo","proof_status": "en_revision"|"aprobado"|"rechazado","reservation_status": "activa"|"consumida"|"liberada","return_status": "solicitada"|"recibida"|"apta"|"no_apta"|"rechazada","sale_unit": "unidad"|"caja","shipping_method": "motorista"|"moto_app"|"paqueteria","staff_role": "admin"|"almacen"|"repartidor","transfer_status": "pendiente"|"en_transito"|"recibido"|"cancelado"
+            "business_status": "pendiente"|"aprobado"|"rechazado"|"suspendido","coupon_type": "porcentaje"|"monto"|"envio_gratis","fiscal_status": "no_emitido"|"en_proceso"|"emitido"|"error","movement_type": "entrada"|"ajuste"|"traslado"|"despacho"|"devolucion","order_status": "pago_pendiente"|"recibido"|"confirmado"|"preparando"|"despachado"|"en_camino"|"intento_fallido"|"entregado"|"cancelado"|"devuelto","payment_status": "pendiente"|"en_revision"|"aprobado"|"rechazado"|"reembolsado","price_kind": "detalle"|"mayor","price_rule": "detalle"|"oferta"|"escala"|"especial","product_type": "simple"|"combo","proof_status": "en_revision"|"aprobado"|"rechazado","reservation_status": "activa"|"consumida"|"liberada","return_status": "solicitada"|"recibida"|"apta"|"no_apta"|"rechazada","sale_unit": "unidad"|"caja","shipping_method": "motorista"|"moto_app"|"paqueteria"|"juyendo","staff_role": "admin"|"almacen"|"repartidor","transfer_status": "pendiente"|"en_transito"|"recibido"|"cancelado"
           }
           CompositeTypes: {
             "tarjeta_producto": {
@@ -1367,7 +1387,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "business_status": ["pendiente", "aprobado", "rechazado", "suspendido"],"coupon_type": ["porcentaje", "monto", "envio_gratis"],"fiscal_status": ["no_emitido", "en_proceso", "emitido", "error"],"movement_type": ["entrada", "ajuste", "traslado", "despacho", "devolucion"],"order_status": ["pago_pendiente", "recibido", "confirmado", "preparando", "despachado", "en_camino", "intento_fallido", "entregado", "cancelado", "devuelto"],"payment_status": ["pendiente", "en_revision", "aprobado", "rechazado", "reembolsado"],"price_kind": ["detalle", "mayor"],"price_rule": ["detalle", "oferta", "escala", "especial"],"product_type": ["simple", "combo"],"proof_status": ["en_revision", "aprobado", "rechazado"],"reservation_status": ["activa", "consumida", "liberada"],"return_status": ["solicitada", "recibida", "apta", "no_apta", "rechazada"],"sale_unit": ["unidad", "caja"],"shipping_method": ["motorista", "moto_app", "paqueteria"],"staff_role": ["admin", "almacen", "repartidor"],"transfer_status": ["pendiente", "en_transito", "recibido", "cancelado"]
+            "business_status": ["pendiente", "aprobado", "rechazado", "suspendido"],"coupon_type": ["porcentaje", "monto", "envio_gratis"],"fiscal_status": ["no_emitido", "en_proceso", "emitido", "error"],"movement_type": ["entrada", "ajuste", "traslado", "despacho", "devolucion"],"order_status": ["pago_pendiente", "recibido", "confirmado", "preparando", "despachado", "en_camino", "intento_fallido", "entregado", "cancelado", "devuelto"],"payment_status": ["pendiente", "en_revision", "aprobado", "rechazado", "reembolsado"],"price_kind": ["detalle", "mayor"],"price_rule": ["detalle", "oferta", "escala", "especial"],"product_type": ["simple", "combo"],"proof_status": ["en_revision", "aprobado", "rechazado"],"reservation_status": ["activa", "consumida", "liberada"],"return_status": ["solicitada", "recibida", "apta", "no_apta", "rechazada"],"sale_unit": ["unidad", "caja"],"shipping_method": ["motorista", "moto_app", "paqueteria", "juyendo"],"staff_role": ["admin", "almacen", "repartidor"],"transfer_status": ["pendiente", "en_transito", "recibido", "cancelado"]
           }
         }
 } as const

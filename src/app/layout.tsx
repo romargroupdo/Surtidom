@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
   openGraph: { siteName: "surtidom", locale: "es_DO", type: "website" },
   title: { default: "surtidom", template: "%s | surtidom" },
-  description: "Accesorios de tecnología al detalle y al por mayor, con entrega en República Dominicana.",
+  description: "Tecnología y ferretería al detalle y al por mayor, con entrega en República Dominicana.",
   applicationName: "surtidom",
   appleWebApp: { title: "surtidom", statusBarStyle: "default" },
   formatDetection: { telephone: false },

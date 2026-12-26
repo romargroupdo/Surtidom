@@ -278,10 +278,12 @@ test("administrador: producto con foto, CSV, inventario, traslado, cupón, negoc
   await p.getByRole("button", { name: "Crear producto" }).click();
   await expect(p.getByText("Producto creado.")).toBeVisible();
   await p.reload(); // Next deja oculta la página anterior y sus campos se llaman igual
-  await p.getByLabel("Nueva foto").setInputFiles({ name: "falsa.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no soy una foto") });
-  await p.getByRole("button", { name: "Subir foto" }).click();
+  await p.getByLabel("Agregar fotos").setInputFiles({ name: "falsa.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no soy una foto") });
   await expect(p.getByText("No pudimos leer esa foto. Usa JPG, PNG o WebP.")).toBeVisible();
-  await p.getByLabel("Nueva foto").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: await jpg() });
+  await expect(p.getByRole("button", { name: "Subir foto" })).toHaveCount(0);
+  await p.getByRole("button", { name: "Quitar foto" }).click();
+  await p.getByLabel("Agregar fotos").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: await jpg() });
+  await expect(p.getByRole("button", { name: "Subir foto" })).toBeEnabled({ timeout: 100_000 }); // recorta sin tarjeta de video
   await p.getByRole("button", { name: "Subir foto" }).click();
   await expect(p.getByText("Principal", { exact: true })).toBeVisible({ timeout: 15_000 });
   await sinDesborde(p);

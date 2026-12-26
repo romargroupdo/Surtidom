@@ -9,6 +9,7 @@ import { municipioElegido, verCarrito } from "@/lib/carrito";
 import { cobertura, metodosPago, whatsappTienda } from "@/lib/catalogo";
 import { misDirecciones } from "@/lib/direcciones";
 import { telefono } from "@/lib/formato";
+import { ajustesTienda } from "@/lib/juyendo";
 import { metodoListo } from "@/lib/pagos";
 
 export const metadata: Metadata = { title: "Pagar", robots: { index: false } };
@@ -27,8 +28,8 @@ async function Contenido() {
   if (!c.listo) {
     return <div className="space-y-4"><Aviso tipo="error">Hay artículos que necesitan un ajuste antes de pagar.</Aviso><BotonEnlace href="/carrito">Volver al carrito</BotonEnlace></div>;
   }
-  const [zonas, whatsapp, metodos, municipio, direcciones] = await Promise.all([
-    cobertura(), whatsappTienda(), metodosPago(), municipioElegido(), u ? misDirecciones(u.id) : [],
+  const [zonas, whatsapp, metodos, municipio, direcciones, juyendo] = await Promise.all([
+    cobertura(), whatsappTienda(), metodosPago(), municipioElegido(), u ? misDirecciones(u.id) : [], ajustesTienda(),
   ]);
   return (
     <Pagar
@@ -39,6 +40,7 @@ async function Contenido() {
       direcciones={direcciones}
       municipio={municipio}
       cobertura={zonas}
+      juyendo={juyendo !== null}
       whatsapp={whatsapp}
       metodos={metodos.filter((m) => metodoListo(m.code)).map((m) => ({ codigo: m.code, nombre: m.name, descripcion: m.description }))}
       lineas={c.lineas}
