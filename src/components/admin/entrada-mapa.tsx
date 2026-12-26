@@ -11,8 +11,8 @@ import { CENTROS, leerUbicacion, type Punto } from "@/lib/ubicacion";
 const textoDe = (p: Punto) => `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`;
 
 /** Ubicación con pin: se busca la dirección, se toca el mapa o se arrastra el pin. Se envían las coordenadas en `name`. */
-export function EntradaMapa({ name, etiqueta, inicial, provincia, municipio, sector, invalido, alHallar }:
-  { name: string; etiqueta: string; inicial: string; provincia?: string; /** Al cambiar, el pin se quita: era de otro lugar. */ municipio?: string; sector?: string; invalido?: boolean; /** Dirección que hay en el punto elegido. */ alHallar?: (l: Lugar) => void }) {
+export function EntradaMapa({ name, etiqueta, inicial, provincia, municipio, sector, error, alHallar }:
+  { name: string; etiqueta: string; inicial: string; provincia?: string; /** Al cambiar, el pin se quita: era de otro lugar. */ municipio?: string; sector?: string; /** Se quita al poner el pin. */ error?: string; /** Dirección que hay en el punto elegido. */ alHallar?: (l: Lugar) => void }) {
   const caja = useRef<HTMLDivElement>(null), marco = useRef<HTMLDivElement>(null), motor = useRef<Motor>(null);
   const [moderno, setModerno] = useState(true);
   const [punto, setPunto] = useState(() => leerUbicacion(inicial));
@@ -104,7 +104,7 @@ export function EntradaMapa({ name, etiqueta, inicial, provincia, municipio, sec
   };
   return (
     <div ref={marco} className="space-y-3">
-      <EntradaLista<Lugar> etiqueta={etiqueta} value={texto} maxLength={2000} aria-invalid={invalido} aria-required elegirConEnter buscar={buscar} alElegir={elegir}
+      <EntradaLista<Lugar> etiqueta={etiqueta} value={texto} maxLength={2000} aria-invalid={Boolean(error) && !punto} aria-required elegirConEnter buscar={buscar} alElegir={elegir}
         placeholder="Escribe la calle o un negocio cercano"
         ayuda="Elige un resultado y arrastra el pin hasta la puerta. También puedes tocar el mapa o pegar un enlace largo de Google Maps."
         onChange={(e) => {
@@ -120,6 +120,7 @@ export function EntradaMapa({ name, etiqueta, inicial, provincia, municipio, sec
         <Boton type="button" variante="borde" onClick={aqui} disabled={buscando}>{buscando ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <LocateFixed aria-hidden className="size-5" />} Estoy en el lugar</Boton>
         <p className="text-sm text-gris tabular-nums">{punto ? textoDe(punto) : "Falta poner el pin"}</p>
       </div>
+      {error && !punto && <p className="text-sm font-medium text-error">{error}</p>}
       <p role="status" className="text-sm text-gris empty:hidden">{aviso}</p>
     </div>
   );

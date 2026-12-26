@@ -47,6 +47,7 @@ for (const caido of [false, true]) test(`mapa ${caido ? "de respaldo" : "moderno
     expect(pedidos.some((u) => u.searchParams.get("q") === "av de prueba")).toBe(true);
     await caja.press("Enter");
     await expect(envio).toHaveValue("19.240000, -70.530000");
+    await expect(page.getByText("Pon el pin en el mapa, donde se entrega")).toHaveCount(0);
     await expect(caja).toHaveValue("Avenida de Prueba 56, Zona 3, La Vega");
     await expect(page.getByLabel("Calle")).toHaveValue("Avenida de Prueba");
     await expect(numero).toHaveValue("56");

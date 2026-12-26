@@ -62,10 +62,9 @@ export function CamposDireccion({ cobertura, inicial = {}, errores = {}, juyendo
         {errores.sector && <p className="mt-1.5 text-sm font-medium text-error">{errores.sector}</p>}
       </div>
       <div>
-        <EntradaMapa name="ubicacion" etiqueta="Punto de entrega en el mapa" provincia={nombreProvincia} municipio={municipios.find((m) => m.codigo === municipio)?.nombre} sector={sector} invalido={Boolean(errores.latitud)}
+        <EntradaMapa name="ubicacion" etiqueta="Punto de entrega en el mapa" provincia={nombreProvincia} municipio={municipios.find((m) => m.codigo === municipio)?.nombre} sector={sector} error={errores.latitud}
           inicial={inicial.ubicacion ?? (inicial.latitud && inicial.longitud ? `${inicial.latitud}, ${inicial.longitud}` : "")}
           alHallar={(h) => { for (const n of ["calle", "numero"] as const) rellenar(marco.current, n, h[n]); }} />
-        {errores.latitud && <p className="mt-1.5 text-sm font-medium text-error">{errores.latitud}</p>}
       </div>
       <div className="grid gap-5 sm:grid-cols-[2fr_1fr]">
         <CampoForm campo={{ nombre: "calle", etiqueta: "Calle", autoComplete: "address-line1", maxLength: 120 }} error={errores.calle} valor={inicial.calle ?? ""} />
