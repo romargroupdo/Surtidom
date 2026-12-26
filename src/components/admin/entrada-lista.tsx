@@ -9,8 +9,8 @@ import type { Opcion } from "@/lib/opciones";
 const llano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Campo de texto con lista: se elige una opción o se escribe otra cosa. Funciona con o sin `value`. */
-export function EntradaLista<T extends Opcion = Opcion>({ etiqueta, ayuda, ocultarEtiqueta, className, opciones = [], buscar, alElegir, onChange, ...p }:
-  Comun & ComponentProps<"input"> & { opciones?: T[]; /** Busca en el servidor mientras se escribe. */ buscar?: (texto: string) => Promise<T[]>; alElegir?: (o: T) => void }) {
+export function EntradaLista<T extends Opcion = Opcion>({ etiqueta, ayuda, ocultarEtiqueta, className, opciones = [], buscar, alElegir, onChange, elegirConEnter, ...p }:
+  Comun & ComponentProps<"input"> & { opciones?: T[]; /** Busca en el servidor mientras se escribe. */ buscar?: (texto: string) => Promise<T[]>; alElegir?: (o: T) => void; /** Enter toma la primera opción y nunca envía el formulario. */ elegirConEnter?: boolean }) {
   const id = useId();
   const campo = useRef<HTMLInputElement>(null), lista = useRef<HTMLUListElement>(null);
   const [abierta, setAbierta] = useState(false);
@@ -55,7 +55,8 @@ export function EntradaLista<T extends Opcion = Opcion>({ etiqueta, ayuda, ocult
               if (!ver) return abrir();
               const n = coinciden.length;
               setActiva(e.key === "ArrowDown" ? (activa + 1) % n : (activa <= 0 ? n : activa) - 1);
-            } else if (ver && e.key === "Enter" && activa >= 0) { e.preventDefault(); elegir(coinciden[activa]); }
+            } else if (elegirConEnter && e.key === "Enter") { e.preventDefault(); if (ver) elegir(coinciden[Math.max(activa, 0)]); }
+            else if (ver && e.key === "Enter" && activa >= 0) { e.preventDefault(); elegir(coinciden[activa]); }
             else if (ver && e.key === "Escape") { e.preventDefault(); setAbierta(false); }
           }} />
         {(buscar || opciones.length > 0) && <ChevronDown aria-hidden className="pointer-events-none absolute right-4 top-3.5 size-5 text-gris" />}

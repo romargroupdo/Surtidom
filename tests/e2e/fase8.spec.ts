@@ -3,6 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { loadEnvFile } from "node:process";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import { mapaFalso } from "./mapa-falso";
 import { Client } from "pg";
 
 loadEnvFile(".env.local");
@@ -56,7 +57,7 @@ test("Juyendo en la tienda: tarifa, sectores, mapa, cédula, dirección guardada
   const abrir = async (ancho = 360) => {
     const c = await browser.newContext({ viewport: { width: ancho, height: 760 }, locale: "es-DO", baseURL: "http://localhost:3100" }), p = await c.newPage();
     p.on("pageerror", (e) => errores.push(e.message));
-    if (!process.env.CAPTURAS) await p.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg'/>" }));
+    await mapaFalso(p, { caido: true });
     return p;
   };
   const uno = async (t: string) => ok(await servidor.from(t).select("id").limit(1).single()).id as string;
@@ -105,7 +106,7 @@ test("Juyendo en la tienda: tarifa, sectores, mapa, cédula, dirección guardada
     await p.getByLabel("Indicaciones para el mensajero").fill("Frente al parque");
     await seguir(p);
     await expect(p.getByText("Escribe la cédula o el pasaporte")).toBeVisible();
-    await expect(p.getByText("Toca el mapa para marcar dónde se entrega")).toBeVisible();
+    await expect(p.getByText("Pon el pin en el mapa, donde se entrega")).toBeVisible();
     await p.getByLabel("Cédula o pasaporte de quien recibe").fill("402-1234567-8");
     const mapa = p.getByRole("group", { name: "Mapa: Punto de entrega en el mapa" });
     await expect(mapa.getByRole("button", { name: "Acercar" })).toBeVisible();

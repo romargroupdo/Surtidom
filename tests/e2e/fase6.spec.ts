@@ -3,6 +3,7 @@ import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { loadEnvFile } from "node:process";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import { mapaFalso } from "./mapa-falso";
 import { Client } from "pg";
 
 loadEnvFile(".env.local");
@@ -90,7 +91,7 @@ test("Juyendo: punto de recogida, costo, envío, etiqueta, avisos, cancelación 
   const previo = (await servidor.from("juyendo_pickups").select("*").eq("warehouse_id", a.warehouse_id).maybeSingle()).data;
   await servidor.from("juyendo_pickups").delete().eq("warehouse_id", a.warehouse_id);
   try {
-    if (!process.env.CAPTURAS) await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg'/>" }));
+    await mapaFalso(page, { caido: true });
     const correo = await equipo("admin"), nombreAdmin = `Admin ${randomUUID().slice(0, 8)}`;
     ok(await servidor.from("profiles").update({ full_name: nombreAdmin, phone: "8095550000" }).eq("id", personas.at(-1)!).select("id"));
     await entrar(page, correo, "/admin");

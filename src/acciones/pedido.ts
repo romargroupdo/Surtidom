@@ -54,7 +54,7 @@ export async function crearPedido(_: RespuestaPedido, entrada: unknown): Promise
   const clave = usuario ? null : claveInvitado(d.clave);
   const entrega = { ...d.direccion, cupon: d.cupon, telefono: d.contacto.telefono };
   const conJuyendo = (await ajustesTienda()) !== null;
-  if (conJuyendo && Object.keys(paraJuyendo(d.direccion)).length) return { mensaje: "Falta la cédula o el punto en el mapa. Cámbialo en el paso Dirección." };
+  if (conJuyendo && Object.keys(paraJuyendo(d.direccion)).length) return { mensaje: "Falta la cédula o el pasaporte de quien recibe. Ponlo en el paso Dirección." };
   // Con el carrito vacío puede ser el segundo toque de un pedido que ya se creó: la base lo resuelve.
   const envio = conJuyendo && items.length ? await cotizarConEnvio(items, usuario?.id ?? null, entrega) : null;
   if (envio?.cotizacion.sinTarifa) return { mensaje: SIN_TARIFA };
@@ -64,7 +64,7 @@ export async function crearPedido(_: RespuestaPedido, entrada: unknown): Promise
       items: items.map((i) => ({ variant_id: i.id, quantity: i.cantidad })).sort((a, b) => a.variant_id.localeCompare(b.variant_id)),
       name: d.contacto.nombre, phone: d.contacto.telefono,
       municipality: d.direccion.municipio, sector: d.direccion.sector, street: d.direccion.calle, house_number: d.direccion.numero,
-      reference: d.direccion.referencia, latitude: d.direccion.latitud ?? null, longitude: d.direccion.longitud ?? null,
+      reference: d.direccion.referencia, latitude: d.direccion.latitud, longitude: d.direccion.longitud,
       carrier: envio?.transporte ?? null, recipient_document: d.direccion.documento ?? null, postal_code: d.direccion.codigoPostal ?? null,
       method: d.metodo, coupon: d.cupon || null, expected_total: d.totalVisto,
       fiscal_requested: d.fiscal?.tipo ?? null, fiscal_tax_id: d.fiscal?.documento ?? null, fiscal_name: d.fiscal?.razon ?? null,

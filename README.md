@@ -144,6 +144,10 @@ Fuente: Oficina Nacional de Estadística (ONE), distribuida por OCHA en [HDX, CO
 
 Los sectores de cada municipio (`public/sectores/`) salen de la [División Territorial 2021 de la ONE](https://indotel.gob.do/wp-content/uploads/2022/09/division-territorial-2021.pdf): secciones, barrios, parajes y sub-barrios. Consultada el 26 de diciembre de 2026. San Víctor, Matanzas y Baitoa, municipios nuevos, van con Moca, Baní y Santiago. Si un sector falta, el cliente lo escribe.
 
+## Mapa de las direcciones
+
+El pin es obligatorio en toda dirección de entrega. El mapa es de [OpenFreeMap](https://openfreemap.org) y el buscador de [Photon](https://photon.komoot.io), los dos con datos de OpenStreetMap, gratis y sin clave. Ninguno garantiza el servicio: si el mapa no carga entra el de imágenes de OpenStreetMap, y sin buscador el pin se pone a mano. Casi ninguna casa del país tiene número en esos datos, así que el número lo pone el cliente. El navegador del cliente les envía lo que busca y el punto que marca, nunca su nombre, teléfono ni cédula.
+
 ## Envíos con Juyendo
 
 En Configuración, Juyendo se activa cobrar el envío con su tarifa. El servidor arma un paquete estimado con el peso y las medidas de lo comprado, pide el precio y lo cobra con la compra. El navegador nunca envía ese monto. El envío se crea en Juyendo solo cuando un administrador lo verifica y lo acepta en el pedido. La cédula de quien recibe queda en `order_recipients`, que solo lee un administrador, y en las direcciones guardadas de su dueño.

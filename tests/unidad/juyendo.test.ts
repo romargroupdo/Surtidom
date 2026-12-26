@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { armarPaquete, articulosDe, camposDocumento, documento, esquemaEnvio, esquemaPaquete, firmaValida, motivoDe, soloNecesario } from "@/lib/juyendo-datos";
 import { readdirSync, readFileSync } from "node:fs";
+import { aLugares, metros, separarNumero } from "@/lib/buscar-lugar";
 import { CENTROS, leerUbicacion } from "@/lib/ubicacion";
 
 describe("firma de los avisos", () => {
@@ -74,4 +75,17 @@ it("cada municipio tiene su lista de sectores, sin repetidos ni nombres que la b
     expect(new Set(l).size, a).toBe(l.length);
     expect(l.every((x) => x.length >= 2 && x.length <= 80), a).toBe(true);
   }
+});
+
+describe("buscador de direcciones", () => {
+  it.each([
+    ["av pedro a rivera 56", "av pedro a rivera", "56"], ["Calle Duarte #12B", "Calle Duarte", "12B"], ["calle duarte, no. 7", "calle duarte", "7"],
+    ["Calle 12", "Calle 12", ""], ["Autopista Duarte km 9", "Autopista Duarte km 9", ""], ["La Sirena", "La Sirena", ""], ["41000", "41000", ""],
+  ])("%s", (t, q, n) => expect(separarNumero(t)).toEqual([q, n]));
+  it("arma calle, número y detalle, sin repetidos ni otros países", () => {
+    const r = (p: object) => ({ properties: { countrycode: "DO", city: "La Vega", ...p }, geometry: { coordinates: [-70.5, 19.2] as [number, number] } });
+    expect(aLugares([r({ type: "street", name: "Calle Duarte", district: "Zona 3" }), r({ type: "street", name: "Calle Duarte", district: "Zona 3" }), r({ type: "house", name: "La Sirena", street: "Calle Oliver Lora" }), r({ name: "X", countrycode: "HT" }), r({ type: "locality", name: "Arenoso" })], "12"))
+      .toMatchObject([{ valor: "Calle Duarte 12, Zona 3, La Vega", calle: "Calle Duarte", numero: "12", punto: { lat: 19.2, lng: -70.5 } }, { valor: "La Sirena, Calle Oliver Lora, La Vega", calle: "Calle Oliver Lora", numero: "" }, { valor: "Arenoso, La Vega", calle: "", numero: "" }]);
+  });
+  it("mide distancias cortas", () => expect(metros({ lat: 19.2, lng: -70.5 }, { lat: 19.201, lng: -70.5 })).toBeCloseTo(111.2, 0));
 });

@@ -62,8 +62,9 @@ export const documento = z.string("Escribe la cédula o el pasaporte").transform
   .refine((v) => (/^\d+$/.test(v) ? v.length === 11 : /^[A-Z0-9]{5,20}$/.test(v)), "La cédula lleva 11 dígitos. Si es pasaporte, escribe sus letras y números");
 const opcional = <T extends z.ZodType>(t: T) => z.preprocess((v) => (typeof v === "string" && !v.trim() ? undefined : v ?? undefined), t.optional());
 
+const SIN_PIN = "Pon el pin en el mapa, donde se entrega";
 const coordenada = (min: number, max: number) =>
-  z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().min(min).max(max).optional());
+  z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number(SIN_PIN).min(min, SIN_PIN).max(max, SIN_PIN));
 const direccion = z.object({
   municipio: z.string().regex(/^DO\d{6}$/, "Elige el municipio"),
   sector: texto(2, 80, "Escribe el sector"),
@@ -81,15 +82,11 @@ export function conUbicacion<T extends object>(d: T) {
   const u = "ubicacion" in d && typeof d.ubicacion === "string" ? leerUbicacion(d.ubicacion) : null;
   return u ? { ...d, latitud: u.lat, longitud: u.lng } : d;
 }
-const ubicacionCompleta = (d: { latitud?: number; longitud?: number }) => (d.latitud === undefined) === (d.longitud === undefined);
-const sinUbicacion = { path: ["latitud"], message: "La ubicación no es válida" };
-export const esquemaDireccion = direccion.refine(ubicacionCompleta, sinUbicacion);
-/** Juyendo exige además la cédula o el pasaporte y el punto en el mapa. */
-export const paraJuyendo = (d: { documento?: string; latitud?: number }) =>
-  ({ ...(!d.documento && { documento: "Escribe la cédula o el pasaporte" }), ...(d.latitud === undefined && { latitud: "Toca el mapa para marcar dónde se entrega" }) }) as Record<string, string>;
+export const esquemaDireccion = direccion;
+/** Juyendo exige además la cédula o el pasaporte. */
+export const paraJuyendo = (d: { documento?: string }) => (d.documento ? {} : { documento: "Escribe la cédula o el pasaporte" }) as Record<string, string>;
 export const esquemaDireccionGuardada = direccion
-  .extend({ etiqueta: texto(1, 40, "Ponle un nombre, como Casa"), telefono: telefonoRD, principal: z.preprocess((v) => v === "on", z.boolean()) })
-  .refine(ubicacionCompleta, sinUbicacion);
+  .extend({ etiqueta: texto(1, 40, "Ponle un nombre, como Casa"), telefono: telefonoRD, principal: z.preprocess((v) => v === "on", z.boolean()) });
 export type Direccion = z.infer<typeof esquemaDireccion>;
 
 export const TIPOS_FISCALES = {

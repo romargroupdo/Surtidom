@@ -1,6 +1,7 @@
 const dentro = (lat: number, lng: number) => lat >= 17 && lat <= 20.5 && lng >= -72.5 && lng <= -68;
 /** Coordenadas sueltas ("19.22, -70.52") o un enlace largo de Google Maps. */
-export function leerUbicacion(v: string): { lat: number; lng: number } | null {
+export type Punto = { lat: number; lng: number };
+export function leerUbicacion(v: string): Punto | null {
   let t = v.trim();
   try { t = decodeURIComponent(t); } catch { /* se usa tal cual */ }
   const n = String.raw`(-?\d{1,2}(?:\.\d+)?)`;

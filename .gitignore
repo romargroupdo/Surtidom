@@ -48,3 +48,6 @@ next-env.d.ts
 
 # motor del recorte de fotos: lo copia scripts/recorte.mjs
 /public/recorte/ort/
+
+# ayudante del mapa: lo copia scripts/mapa.mjs
+/public/mapa/

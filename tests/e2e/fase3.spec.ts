@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { loadEnvFile } from "node:process";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import { mapaFalso } from "./mapa-falso";
 
 loadEnvFile(".env.local");
 const URL_API = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -76,10 +77,12 @@ async function agregar(page: Page, slug: string, cantidad = 1) {
   await expect(page.getByText("Agregado al carrito")).toBeVisible();
 }
 const seguir = (page: Page) => page.getByRole("button", { name: "Continuar" }).click();
+test.beforeEach(({ context }) => mapaFalso(context));
 async function direccion(page: Page, provincia: string, municipio: string) {
   await page.getByLabel("Provincia").selectOption({ label: provincia });
   await page.getByLabel("Municipio").selectOption({ label: municipio });
   await page.getByLabel("Sector").fill("Centro");
+  await page.getByLabel("Punto de entrega en el mapa", { exact: true }).fill("19.2221, -70.5296");
   await page.getByLabel("Calle").fill("Calle Duarte");
   await page.getByLabel("Número o apartamento").fill("12");
   await page.getByLabel("Referencia").fill("Frente al parque");

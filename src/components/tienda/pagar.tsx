@@ -86,7 +86,8 @@ export function Pagar(p: Props) {
     setAviso(null);
     setPaso(n);
   };
-  const faltan = (d: DireccionGuardada) => p.juyendo && Object.keys(paraJuyendo(d)).length > 0;
+  /** Las direcciones guardadas antes de exigir el pin se completan aquí. */
+  const faltan = (d: DireccionGuardada) => d.latitud === undefined || d.longitud === undefined || (p.juyendo && !d.documento);
   const enviar = (fn: (f: FormData) => void) => (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     fn(new FormData(e.currentTarget));

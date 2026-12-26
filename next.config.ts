@@ -10,14 +10,16 @@ if (process.env.VERCEL_ENV === "production") {
 }
 
 // Las páginas se sirven precalculadas, así que no pueden llevar un "nonce" por visita: los scripts en línea de Next se permiten,
-// pero ningún otro sitio puede cargar código (el mapa del panel solo trae imágenes), recibir datos ni meter la tienda en un marco.
+// pero ningún otro sitio puede cargar código, recibir datos ni meter la tienda en un marco.
+// Mapa y buscador de direcciones: solo entregan datos, nunca código.
+const MAPA = "https://tiles.openfreemap.org https://photon.komoot.io";
 const politica = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabase.origin} https://tile.openstreetmap.org`,
   "font-src 'self'",
-  `connect-src 'self' ${supabase.origin} ${supabase.origin.replace(/^http/, "ws")}`,
+  `connect-src 'self' ${supabase.origin} ${supabase.origin.replace(/^http/, "ws")} ${MAPA}`,
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

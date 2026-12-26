@@ -24,8 +24,8 @@ describe("cookie del carrito", () => {
 
 describe("dirección y comprobante", () => {
   const base = { municipio: "DO080101", sector: "Mirador Sur", calle: "Calle 1", numero: "4", referencia: "Portón negro" };
-  it("la ubicación es opcional, pero completa y dentro del país", () => {
-    expect(esquemaDireccion.parse({ ...base, latitud: "", longitud: "" })).toMatchObject(base);
+  it("el pin es obligatorio, completo y dentro del país", () => {
+    for (const x of [{}, { latitud: "", longitud: "" }]) expect(esquemaDireccion.safeParse({ ...base, ...x }).error?.issues[0]).toMatchObject({ path: ["latitud"], message: "Pon el pin en el mapa, donde se entrega" });
     expect(esquemaDireccion.parse({ ...base, latitud: "18.45", longitud: "-69.95" })).toMatchObject({ latitud: 18.45, longitud: -69.95 });
     expect(esquemaDireccion.safeParse({ ...base, latitud: "18.45", longitud: "" }).success).toBe(false);
     expect(esquemaDireccion.safeParse({ ...base, latitud: "40.4", longitud: "-3.7" }).success).toBe(false);

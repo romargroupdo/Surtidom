@@ -18,7 +18,7 @@ export async function guardarDireccion(_: EstadoForm, form: FormData): Promise<E
   if (!municipio.data) return { mensaje: "Elige el municipio otra vez.", valores: valoresDe(form) };
   const fila = {
     label: d.etiqueta, province_code: municipio.data.province_code, municipality_code: d.municipio, sector: d.sector, street: d.calle,
-    house_number: d.numero, reference: d.referencia, phone: d.telefono, latitude: d.latitud ?? null, longitude: d.longitud ?? null,
+    house_number: d.numero, reference: d.referencia, phone: d.telefono, latitude: d.latitud, longitude: d.longitud,
     recipient_document: d.documento ?? null, postal_code: d.codigoPostal ?? null,
     ...(d.principal && { is_default: true }),
   };
