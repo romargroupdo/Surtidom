@@ -1,8 +1,8 @@
 import { dinero, dineroCorto } from "@/lib/formato";
 
 type Montos = { subtotal: number; descuento: number; envio: number; recargoPeso: number; itbis: number; total: number };
-export function Totales({ q, pendiente, corto }: { q: Montos; pendiente?: boolean; corto?: boolean }) {
-  const monto = corto ? dineroCorto : dinero;
+export function Totales({ q, pendiente, decimales }: { q: Montos; pendiente?: boolean; decimales?: boolean }) {
+  const monto = decimales ? dinero : dineroCorto;
   const fila = "flex justify-between gap-4";
   return (
     <dl className="space-y-2 text-[15px]">

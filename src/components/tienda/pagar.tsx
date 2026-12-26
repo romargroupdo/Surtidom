@@ -14,7 +14,7 @@ import { CampoForm } from "@/components/ui/formulario";
 import type { Cotizacion, LineaCarrito } from "@/lib/carrito";
 import type { Cobertura } from "@/lib/catalogo";
 import type { DireccionGuardada } from "@/lib/direcciones";
-import { dinero, METODO_ENVIO, plazo, telefono } from "@/lib/formato";
+import { dineroCorto, METODO_ENVIO, plazo, telefono } from "@/lib/formato";
 import { urlArchivo } from "@/lib/sitio";
 import { conUbicacion, esquemaContacto, esquemaDireccion, esquemaFiscal, paraJuyendo, TIPOS_FISCALES, type Direccion } from "@/lib/validacion";
 
@@ -153,7 +153,7 @@ export function Pagar(p: Props) {
   const resumenes: ReactNode[] = [
     `${contacto.nombre}, ${telefono(contacto.telefono)}`,
     direccion && textoDireccion(direccion, p.cobertura),
-    q?.zona && `${METODO_ENVIO[q.zona.metodo]}, ${q.envio ? dinero(q.envio) : "gratis"}`,
+    q?.zona && `${METODO_ENVIO[q.zona.metodo]}, ${q.envio ? dineroCorto(q.envio) : "gratis"}`,
     elegido?.nombre,
   ];
 
@@ -200,15 +200,15 @@ export function Pagar(p: Props) {
             <p className="font-semibold">{METODO_ENVIO[q.zona.metodo]}</p>
             <p className="text-gris">{plazo(q.zona.min, q.zona.max)}</p>
             {q.juyendo && <p className="text-gris">Nuestros envíos los hace la empresa Juyendo.</p>}
-            {q.recargoPeso > 0 && <p className="text-gris">Incluye {dinero(q.recargoPeso)} de recargo por peso.</p>}
-            {!q.zona.gratis && q.zona.gratisDesde !== null && <p className="text-gris">Te faltan {dinero(q.zona.gratisDesde - q.subtotal + q.descuento)} para el envío gratis.</p>}
+            {q.recargoPeso > 0 && <p className="text-gris">Incluye {dineroCorto(q.recargoPeso)} de recargo por peso.</p>}
+            {!q.zona.gratis && q.zona.gratisDesde !== null && <p className="text-gris">Te faltan {dineroCorto(q.zona.gratisDesde - q.subtotal + q.descuento)} para el envío gratis.</p>}
           </div>
-          <p className="font-titulo font-bold">{q.envio ? dinero(q.envio) : "Gratis"}</p>
+          <p className="font-titulo font-bold">{q.envio ? dineroCorto(q.envio) : "Gratis"}</p>
         </div>
         {q.juyendo && q.envio > 0 && (
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-2xl bg-suave p-4 text-[15px]">
-            {([["Flete", q.juyendo.flete], ["Seguro del paquete", q.juyendo.seguro], ["ITBIS del envío", q.juyendo.itbis]] as const).map(([t, v]) => <div key={t} className="contents"><dt>{t}</dt><dd className="text-right">{dinero(v)}</dd></div>)}
-            <dt className="font-bold">Total del envío</dt><dd className="text-right font-bold">{dinero(q.juyendo.total)}</dd>
+            {([["Flete", q.juyendo.flete], ["Seguro del paquete", q.juyendo.seguro], ["ITBIS del envío", q.juyendo.itbis]] as const).map(([t, v]) => <div key={t} className="contents"><dt>{t}</dt><dd className="text-right">{dineroCorto(v)}</dd></div>)}
+            <dt className="font-bold">Total del envío</dt><dd className="text-right font-bold">{dineroCorto(q.juyendo.total)}</dd>
           </dl>
         )}
         {q.juyendo && <p className="text-sm text-gris">Verificamos cada envío antes de entregárselo a Juyendo. Después recibes el número de guía para seguirlo.</p>}
@@ -260,7 +260,7 @@ export function Pagar(p: Props) {
           <div className="lg:hidden"><Totales q={q} /></div>
           <BotonEnviar disabled={enviando || cargando} className="w-full">
             {enviando && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-            {enviando ? "Creando tu pedido" : `Confirmar pedido por ${dinero(q.total)}`}
+            {enviando ? "Creando tu pedido" : `Confirmar pedido por ${dineroCorto(q.total)}`}
           </BotonEnviar>
           <p className="text-sm text-gris">Al confirmar aceptas los <Link href="/ayuda/terminos" className="underline underline-offset-4">términos</Link>.</p>
         </form>
@@ -302,8 +302,8 @@ export function Pagar(p: Props) {
             return (
               <li key={l.id} className="flex items-center gap-3 text-[15px]">
                 <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-suave">{l.imagen && <Image src={urlArchivo("productos", l.imagen)} alt="" fill sizes="56px" className="object-contain mix-blend-multiply p-1" />}</div>
-                <div className="min-w-0 flex-1"><p className="line-clamp-2 font-medium leading-snug">{l.nombre}</p><p className="text-sm text-gris">{l.variante !== "Única" && `${l.variante}. `}{l.cantidad} × {dinero(x?.precio ?? l.precio)}</p></div>
-                <p className="font-semibold">{dinero(x?.total ?? l.total)}</p>
+                <div className="min-w-0 flex-1"><p className="line-clamp-2 font-medium leading-snug">{l.nombre}</p><p className="text-sm text-gris">{l.variante !== "Única" && `${l.variante}. `}{l.cantidad} × {dineroCorto(x?.precio ?? l.precio)}</p></div>
+                <p className="font-semibold">{dineroCorto(x?.total ?? l.total)}</p>
               </li>
             );
           })}

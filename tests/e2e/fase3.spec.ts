@@ -132,7 +132,7 @@ test("invitado: carrito, pago por transferencia, comprobante y enlace privado", 
   await page.getByRole("radio", { name: /Transferencia/ }).check();
   await seguir(page);
   await sinDesborde(page);
-  await page.getByRole("button", { name: "Confirmar pedido por RD$ 1,450.00" }).dblclick();
+  await page.getByRole("button", { name: "Confirmar pedido por RD$ 1,450", exact: true }).dblclick();
 
   await expect(page.getByRole("heading", { name: "Recibimos tu pedido" })).toBeVisible();
   const enlace = page.url();
@@ -140,6 +140,7 @@ test("invitado: carrito, pago por transferencia, comprobante y enlace privado", 
   await expect(page.getByText("Resumen de pedido, no es comprobante fiscal.")).toBeVisible();
   await expect(page.getByText("No transfieras")).toBeVisible(); // la cuenta sigue en EJEMPLO
   await sinDesborde(page);
+  await expect(page.getByText("Transfiere RD$ 1,450 y escribe")).toBeVisible();
   const { count } = await servidor.from("orders").select("*", { count: "exact", head: true }).eq("contact_phone", telefonos.at(-1)!);
   expect(count).toBe(1);
 
@@ -183,13 +184,13 @@ test("sin cobertura no deja continuar; el envío y el pago al recibir cambian co
   await direccion(page, "Santiago", "Santiago");
   await seguir(page);
   await expect(page.getByText("Paquetería a domicilio", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 600.00");
+  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 600");
   await seguir(page);
   await expect(page.getByRole("radio", { name: /Pago al recibir/ })).toBeDisabled();
   await page.getByRole("button", { name: "Cambiar dirección" }).click();
   await direccion(page, "La Vega", "La Vega");
   await seguir(page);
-  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 450.00");
+  await expect(page.getByTestId("total-pedido")).toHaveText("RD$ 450");
   await seguir(page);
   await expect(page.getByRole("radio", { name: /Pago al recibir/ })).toBeEnabled();
 });

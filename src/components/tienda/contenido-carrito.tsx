@@ -69,7 +69,7 @@ export async function ContenidoCarrito({ lateral }: { lateral?: boolean }) {
         )}
         <Tarjeta className="space-y-4">
           <h2 className="text-lg font-bold">Resumen</h2>
-          <Totales corto q={q} pendiente={!q.zona} />
+          <Totales q={q} pendiente={!q.zona} />
           {sinCobertura && <p className="text-sm font-medium text-error">Elige un municipio con entrega para continuar.</p>}
           {continuar}
         </Tarjeta>
