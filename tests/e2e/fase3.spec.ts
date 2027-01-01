@@ -37,17 +37,17 @@ test.afterAll(async () => {
   for (const id of creados) await servidor.auth.admin.deleteUser(id);
 });
 
-async function crearCuenta(aprobado = false) {
+async function crearCuenta(aprobado = false, conDatos = true) {
   const email = `e2e-${randomUUID().slice(0, 8)}@prueba.test`;
   const phone = telefonoNuevo();
-  const { data, error } = await servidor.auth.admin.createUser({ email, password: CLAVE, email_confirm: true, user_metadata: { full_name: "Ana Prueba", phone } });
+  const { data, error } = await servidor.auth.admin.createUser({ email, password: CLAVE, email_confirm: true, user_metadata: conDatos ? { full_name: "Ana Prueba", phone } : {} });
   if (error) throw error;
   creados.push(data.user.id);
   if (aprobado) {
     const r = await servidor.from("businesses").insert({ user_id: data.user.id, name: "Colmado Ana", tax_id: "131000001", phone, address: "Calle 1", business_type: "Colmado", status: "aprobado" });
     if (r.error) throw r.error;
   }
-  return { email, id: data.user.id };
+  return { email, id: data.user.id, phone };
 }
 async function entrar(page: Page, email: string, volver = "/cuenta") {
   await page.goto(`/entrar?volver=${volver}`);
@@ -235,6 +235,68 @@ test("cuenta: conserva el carrito al entrar, paga al recibir, guarda la direcci�
   await page.getByRole("button", { name: "Guardar dirección" }).click();
   await expect(page.getByText("Portón azul")).toBeVisible();
   await sinDesborde(page);
+});
+
+test("cuenta: entrar desde la compra trae los datos, aunque la pantalla ya estuviera abierta", async ({ page }) => {
+  const { email } = await crearCuenta();
+  await agregar(page, "cable-usb-c-trenzado");
+  await page.goto("/pagar");
+  await expect(page.getByLabel("Nombre completo")).toHaveValue("");
+  await page.getByRole("link", { name: "entra a tu cuenta" }).click();
+  await page.getByLabel("Correo").fill(email);
+  await page.getByLabel("Contraseña", { exact: true }).fill(CLAVE);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByText(/^Ana Prueba, 829-/)).toBeVisible();
+  await expect(page.getByText("Paso 2 de 5")).toBeVisible();
+});
+
+test("cuenta sin datos: usa su dirección, guarda lo que escribe y no lo vuelve a pedir", async ({ page }) => {
+  const { email, id, phone } = await crearCuenta(false, false);
+  const perfil = async () => (await servidor.from("profiles").select("full_name, phone").eq("id", id).single()).data;
+  expect(await perfil()).toEqual({ full_name: "", phone: null });
+  const r = await servidor.from("addresses").insert({ user_id: id, province_code: "DO0401", municipality_code: "DO040101", sector: "Centro", street: "Calle Duarte", house_number: "12", reference: "Frente al parque", phone, latitude: 19.2221, longitude: -70.5296 });
+  expect(r.error).toBeNull();
+  await agregar(page, "cable-usb-c-trenzado");
+  await entrar(page, email, "/pagar");
+  await expect(page.getByLabel("Teléfono")).toHaveValue(phone.replace(/(...)(...)(....)/, "$1-$2-$3"));
+  await page.getByLabel("Nombre completo").fill("Ana Nueva");
+  await seguir(page);
+  await expect(page.getByRole("radio", { name: /Casa/ })).toBeChecked();
+  await expect.poll(perfil).toEqual({ full_name: "Ana Nueva", phone });
+  await page.reload();
+  await expect(page.getByText(/^Ana Nueva, 829-/)).toBeVisible();
+  await expect(page.getByLabel("Nombre completo")).toHaveCount(0);
+});
+
+test("pasos con teclado y sin movimiento: corregir uno anterior vuelve a donde estaba", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { email, id } = await crearCuenta();
+  await agregar(page, "cable-usb-c-trenzado");
+  await entrar(page, email, "/pagar");
+  await direccion(page, "La Vega", "La Vega");
+  await page.getByRole("button", { name: "Continuar" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Envío" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Pago" })).toBeFocused();
+  await page.getByRole("radio", { name: /Pago al recibir/ }).press("Space");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Paso 5 de 5")).toBeVisible();
+  await expect(page.locator("#pasos").getByText("Pago al recibir")).toBeVisible();
+  await sinDesborde(page);
+
+  await page.getByRole("button", { name: "Cambiar tus datos" }).press("Enter");
+  await expect(page.getByText("Paso 1 de 5")).toBeVisible();
+  await page.getByRole("button", { name: "Dejar como estaba" }).press("Enter");
+  await expect(page.getByText("Paso 5 de 5")).toBeVisible();
+  await page.getByRole("button", { name: "Cambiar tus datos" }).press("Enter");
+  await datos(page);
+  await expect(page.getByText("Paso 5 de 5")).toBeVisible();
+  await page.getByRole("button", { name: /Confirmar pedido/ }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Pago al recibir" })).toBeVisible();
+  const { data } = await servidor.from("orders").select("contact_phone").eq("user_id", id).single();
+  expect(data!.contact_phone).toBe(telefonos.at(-1)); // el cambio va al pedido, no a la cuenta
+  expect((await servidor.from("profiles").select("phone").eq("id", id).single()).data!.phone).toBe(telefonos.at(-2));
 });
 
 test("negocio: mínimo del pedido, escala y precio al por mayor en lo cobrado", async ({ page }) => {

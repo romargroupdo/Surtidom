@@ -7,6 +7,7 @@ import { Aviso, BotonEnlace, EsqueletoPagina, EstadoVacio } from "@/components/u
 import { usuarioActual } from "@/lib/auth";
 import { municipioElegido, verCarrito } from "@/lib/carrito";
 import { cobertura, metodosPago, whatsappTienda } from "@/lib/catalogo";
+import { contactoDe } from "@/lib/contacto";
 import { misDirecciones } from "@/lib/direcciones";
 import { telefono } from "@/lib/formato";
 import { ajustesTienda } from "@/lib/juyendo";
@@ -31,11 +32,15 @@ async function Contenido() {
   const [zonas, whatsapp, metodos, municipio, direcciones, juyendo] = await Promise.all([
     cobertura(), whatsappTienda(), metodosPago(), municipioElegido(), u ? misDirecciones(u.id) : [], ajustesTienda(),
   ]);
+  const contacto = u ? await contactoDe(u, direcciones) : { nombre: "", telefono: "" };
   return (
     <Pagar
+      // Otra persona, otra compra: al entrar desde aquí la pantalla empieza de nuevo con los datos de la cuenta.
+      key={u?.id ?? "invitado"}
       clave={randomUUID()}
       conCuenta={Boolean(u)}
-      contacto={{ nombre: u?.nombre ?? "", telefono: telefono(u?.telefono ?? "") }}
+      contacto={{ nombre: contacto.nombre, telefono: telefono(contacto.telefono) }}
+      perfilIncompleto={Boolean(u && !(u.nombre && u.telefono))}
       negocio={u?.negocio ? { documento: u.negocio.tax_id, razon: u.negocio.name } : null}
       direcciones={direcciones}
       municipio={municipio}

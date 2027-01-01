@@ -12,6 +12,12 @@
   --color-campo: #8c887c;
   --radius-tarjeta: 22px;
   --radius-banner: 28px;
+  --animate-entrar: entrar 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-marca: marca 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  --animate-llegar: llegar 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes entrar { from { opacity: 0; translate: 0 10px; } }
+  @keyframes marca { from { opacity: 0; scale: 0.3; } }
+  @keyframes llegar { from { opacity: 0; translate: -28px 0; } }
 }
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;

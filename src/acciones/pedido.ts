@@ -6,6 +6,7 @@ import { z } from "zod";
 import { comprobarArchivo, permisoSubida } from "@/lib/archivos";
 import { usuarioActual } from "@/lib/auth";
 import { agregarAlCarrito, cotizar, cotizarConEnvio, leerCarrito, vaciarCookie, type Cotizacion } from "@/lib/carrito";
+import { completarPerfil } from "@/lib/contacto";
 import { ajustesTienda } from "@/lib/juyendo";
 import { ipCliente, permitir } from "@/lib/limite";
 import { metodoListo } from "@/lib/pagos";
@@ -83,6 +84,7 @@ export async function crearPedido(_: RespuestaPedido, entrada: unknown): Promise
     return { ...conocido, cotizacion };
   }
   const pedido = data as { number: string; created: boolean };
+  if (usuario && pedido.created) await completarPerfil(usuario, d.contacto);
   if (usuario && pedido.created && d.guardarDireccion) await guardarDireccionUsada(usuario.id, d.direccion, d.contacto.telefono, d.direccionId);
   if (!usuario) await vaciarCookie();
   redirect(`/pedidos/${pedido.number}?nuevo=1${clave ? `&clave=${clave}` : ""}`);

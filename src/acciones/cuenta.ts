@@ -1,9 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { exigirUsuario } from "@/lib/auth";
+import { exigirUsuario, usuarioActual } from "@/lib/auth";
+import { completarPerfil } from "@/lib/contacto";
 import { clienteSesion } from "@/lib/supabase/server";
-import { esquemaNegocio, esquemaPerfil, estadoInvalido, valoresDe, type EstadoForm } from "@/lib/validacion";
+import { esquemaContacto, esquemaNegocio, esquemaPerfil, estadoInvalido, valoresDe, type EstadoForm } from "@/lib/validacion";
 
 export async function guardarPerfil(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const usuario = await exigirUsuario("/cuenta/perfil");
@@ -17,6 +18,13 @@ export async function guardarPerfil(_: EstadoForm, form: FormData): Promise<Esta
   if (error) return { mensaje: "No pudimos guardar los cambios. Prueba otra vez.", valores: valoresDe(form) };
   refresh();
   return { ok: true, mensaje: "Datos guardados.", valores: valoresDe(form) };
+}
+
+/** Al comprar: guarda el nombre y el teléfono que le faltaban a la cuenta. Si falla, la compra sigue. */
+export async function guardarContacto(entrada: unknown): Promise<void> {
+  const r = esquemaContacto.safeParse(entrada);
+  const usuario = r.success && (await usuarioActual());
+  if (usuario) await completarPerfil(usuario, r.data);
 }
 
 export async function solicitarNegocio(_: EstadoForm, form: FormData): Promise<EstadoForm> {
