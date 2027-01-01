@@ -3,7 +3,7 @@
 Tienda en línea al detalle y al por mayor para República Dominicana.
 Next.js 16, TypeScript, Tailwind CSS y Supabase.
 
-**Estado: las 5 fases están terminadas.** Falta publicarla con tus cuentas y tus datos: sigue [docs/publicar.md](docs/publicar.md). El diseño completo está en `../docs/fase-1-diseno.md`.
+**Estado: las 5 fases están terminadas.** Falta publicarla con tus cuentas y tus datos: sigue [docs/publicar.md](docs/publicar.md). El diseño completo está en [docs/fase-1-diseno.md](docs/fase-1-diseno.md).
 
 ## Empezar en Windows
 
