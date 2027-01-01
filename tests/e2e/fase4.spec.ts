@@ -307,15 +307,36 @@ test("administrador: producto con foto, CSV, inventario, traslado, cupón, negoc
 
   // Inventario
   await p.goto(`/admin/inventario?q=${marca}-N`);
-  await expect(p.getByText("12 en total, 0 apartadas")).toBeVisible();
-  await p.getByText("Entrada o ajuste").click();
-  await p.getByLabel("Movimiento").selectOption("restar");
-  await p.getByLabel("Cantidad").fill("2");
-  await p.getByRole("button", { name: "Guardar movimiento" }).click();
-  await expect(p.getByText(/motivo/i).last()).toBeVisible();
-  await p.getByLabel("Motivo").fill("Conteo");
-  await p.getByRole("button", { name: "Guardar movimiento" }).click();
-  await expect(p.getByText("10 en total, 0 apartadas")).toBeVisible();
+  const hay = p.getByLabel(/^Cuántas hay de .*Negro/);
+  await expect(hay).toHaveValue("12");
+  await p.getByRole("button", { name: /^Quitar una de / }).click();
+  await hay.fill("9");
+  await expect(p.getByText("1 artículo por guardar")).toBeVisible();
+  // Buscar otra cosa no borra lo contado
+  await p.getByRole("searchbox").fill("nada-que-exista");
+  await p.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(p.getByText("No encontramos artículos")).toBeVisible();
+  await expect(p.getByText("1 artículo por guardar")).toBeVisible();
+  await p.getByRole("searchbox").fill(`${marca}-N`);
+  await p.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(hay).toHaveValue("9");
+  await p.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(p.getByText("Inventario guardado.")).toBeVisible();
+  await p.getByRole("button", { name: "Llegó mercancía" }).click();
+  await p.getByLabel(/^Cuántas llegaron de .*Negro/).fill("1");
+  await p.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(p.getByText("Inventario guardado.")).toBeVisible();
+  await p.getByRole("button", { name: "Contar", exact: true }).click();
+  await expect(hay).toHaveValue("10");
+  // Si la existencia cambió mientras se contaba, no se guarda encima
+  const nivel = ok(await servidor.from("inventory_levels").select("warehouse_id, variant_id, product_variants!inner(sku)").eq("product_variants.sku", `${marca}-N`).eq("on_hand", 10).single());
+  const poner = async (on_hand: number) => ok(await servidor.from("inventory_levels").update({ on_hand }).eq("warehouse_id", nivel.warehouse_id).eq("variant_id", nivel.variant_id).select());
+  await hay.fill("8");
+  await poner(11);
+  await p.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(p.getByText(/La existencia cambió a 11/)).toBeVisible();
+  await poner(10);
+  await p.getByRole("button", { name: "Descartar" }).click();
   await sinDesborde(p);
   await p.goto("/admin/inventario/traslados");
   await p.getByLabel("Buscar artículo").fill(`${marca}-N`);

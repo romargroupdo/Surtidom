@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { operar } from "@/lib/admin";
+import { mensajeDe, operar, type Resultado } from "@/lib/admin";
 import { exigirRol } from "@/lib/auth";
 import { clienteSesion } from "@/lib/supabase/server";
 import { entero, esquemaId } from "@/lib/validacion-panel";
@@ -9,10 +9,36 @@ import { entero, esquemaId } from "@/lib/validacion-panel";
 const ROLES = ["admin", "almacen"] as const;
 const lugar = { almacen: esquemaId, variante: esquemaId };
 
-export const moverExistencia = async (f: FormData) =>
-  operar([...ROLES], z.object({ ...lugar, tipo: z.enum(["entrada", "sumar", "restar"]), cantidad: entero(1, 1_000_000, "Escribe la cantidad con un número mayor que cero"), motivo: z.string().trim().max(200) }), f,
-    (d, db) => db.rpc("adjust_stock", { p_warehouse: d.almacen, p_variant: d.variante, p_type: d.tipo === "entrada" ? "entrada" : "ajuste", p_quantity: d.tipo === "restar" ? -d.cantidad : d.cantidad, p_reason: d.motivo || undefined }),
-    "Existencia actualizada.", ["productos"]);
+/** Guarda de una vez lo contado o lo que llegó. Cada artículo va por separado: si uno falla, los demás quedan guardados. */
+export async function guardarInventario(entrada: unknown): Promise<Resultado & { fallos?: Record<string, string> }> {
+  const fallos: Record<string, string> = {};
+  let total = 0;
+  const cantidad = entero(0, 1_000_000, "Revisa las cantidades");
+  const r = await operar([...ROLES], z.object({
+    almacen: esquemaId, modo: z.enum(["conteo", "entrada"]), motivo: z.string().trim().min(3, "Elige el motivo").max(200),
+    articulos: z.array(z.object({ id: esquemaId, visto: cantidad, cantidad })).min(1, "No hay cambios que guardar").max(200, "Guarda hasta 200 artículos a la vez")
+      .refine((a) => new Set(a.map((x) => x.id)).size === a.length, "Hay un artículo repetido"),
+  }), entrada, async (d, db) => {
+    total = d.articulos.length;
+    const actual = new Map<string, number>();
+    if (d.modo === "conteo") {
+      const niveles = await db.from("inventory_levels").select("variant_id, on_hand").eq("warehouse_id", d.almacen).in("variant_id", d.articulos.map((a) => a.id));
+      if (niveles.error) return niveles;
+      niveles.data.forEach((x) => actual.set(x.variant_id, x.on_hand));
+    }
+    for (const a of d.articulos) {
+      const hay = actual.get(a.id) ?? 0;
+      // Si salió o entró algo desde que se abrió la pantalla, la diferencia ya no sería la correcta.
+      if (d.modo === "conteo" && hay !== a.visto) { fallos[a.id] = `La existencia cambió a ${hay} mientras contabas. Cuéntalo otra vez.`; continue; }
+      const cambio = d.modo === "conteo" ? a.cantidad - hay : a.cantidad;
+      if (!cambio) continue;
+      const { error } = await db.rpc("adjust_stock", { p_warehouse: d.almacen, p_variant: a.id, p_type: d.modo === "conteo" ? "ajuste" : "entrada", p_quantity: cambio, p_reason: d.modo === "conteo" ? d.motivo : undefined });
+      if (error) fallos[a.id] = mensajeDe(error);
+    }
+  }, "Inventario guardado.", ["productos"]);
+  const n = Object.keys(fallos).length;
+  return r.ok && n ? { ok: false, mensaje: `Se guardaron ${total - n} de ${total}. Revisa los que faltan.`, fallos } : r;
+}
 
 export const fijarMinimo = async (f: FormData) =>
   operar([...ROLES], z.object({ ...lugar, minimo: entero(0, 1_000_000, "Escribe el mínimo con un número") }), f,

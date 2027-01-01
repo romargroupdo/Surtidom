@@ -106,6 +106,7 @@ Orden: precio especial del negocio, escala al por mayor, oferta, detalle. Nunca 
 - **Estados:** solo avanzan en orden y los cambia `set_order_status` y las demás funciones de `20261227000100_operacion.sql`, con la sesión de quien actúa. Cada función comprueba el rol y el registro guarda quién fue.
 - **Ganancia:** total sin ITBIS, menos costo de los artículos al momento de vender, menos lo que pagas tú por el envío (se anota en el pedido). Un pedido cuenta desde que se confirma.
 - **Encargado de almacén:** prepara y despacha pedidos y mueve existencia. No ve costos, ganancia ni comprobantes. Si le asignas un almacén, solo mueve existencia ahí.
+- **Inventario:** elige el almacén y escribe cuántas hay de cada artículo, incluidas las apartadas; el sistema calcula la diferencia. «Llegó mercancía» suma lo recibido. Todo se guarda de una vez, y si la existencia cambió mientras contabas, ese artículo se vuelve a contar.
 - **Repartidor:** `/reparto`. Solo ve sus entregas. Para entregar necesita foto y nombre de quien recibe; al marcar entregado, el cobro queda registrado.
 - **Rechazos:** si el cliente rechaza una entrega, deja de poder pagar al recibir hasta que lo permitas en Clientes o en el pedido.
 - **Devoluciones:** una pieza vuelve a existencia solo cuando se marca como buena.
